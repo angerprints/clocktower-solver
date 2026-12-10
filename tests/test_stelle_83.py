@@ -44,13 +44,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Fortune Teller, 2825 a No Dashii made something else after a Snake
 # Charmer chose it). The simulator whose Demon mostly kills good players
 # plays them otherwise; these are the first games on each line where the
-# Pit-Hag makes the same kind of Demon and the true world is kept.
+# Pit-Hag makes the same kind of Demon and the true world is kept (on the
+# Barber's line one with seven players: the first, 43, took Python seven
+# minutes and more to count).
 PLAYED = {12: (("PitHag",), "good"),
           89: (("PitHag",), "evil"),
           27: (("PitHag",), "good"),
           44: (("PitHag", "Vortox", "Flowergirl"), "type"),
           31: (("PitHag", "ScarletWoman", "FangGu"), "good"),
-          43: (("PitHag", "Barber", "SnakeCharmer"), "type")}
+          420: (("PitHag", "Barber", "SnakeCharmer"), "type")}
 
 
 class asked:
