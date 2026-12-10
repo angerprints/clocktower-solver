@@ -20,6 +20,14 @@ turns (`SIM_PIT_HAG_DEMONS`):
   Charmer left behind a Lleech. The solver's Demon line stayed on that
   seat as if it had never stopped being the Demon, and the Scarlet Woman
   never took the Imp's star.
+
+Since 10.12.2026 the simulator's Demon mostly kills good players, and
+none of the four seeds plays its game any more. The tests stand on games
+found under it: 636 for the Goon (night 4), 34215 for the Acrobat (a
+Snake Charmer swaps with the Vortox, night 2), 556 for the Lleech (night
+3), and 3438 for the line left behind: a Snake Charmer swaps with a
+Lleech the Scarlet Woman became, and two nights later the Pit-Hag makes
+the good seat it left a Fang Gu.
 """
 import json
 import pathlib
@@ -64,9 +72,7 @@ def game(seed, must):
         rng = random.Random(seed)
         script = play_games.an_awkward_script(rng, must_have=must)
         n = [7, 8, 9, 10, 11][seed % 5]
-        import simulate as _sim     # the Demon as before 19.11.2026
-        with _sim.victims_as_before():
-            deal, heard = simulate.play(n, rng, nights=4, script=script)
+        deal, heard = simulate.play(n, rng, nights=4, script=script)
         cl, wk, _ = C.claims_for(deal, rng, script=script)
     st = GameState(n_players=n, script=script, claims=cl, wakes=wk,
                    infos=list(heard), votes=dict(deal.votes),
@@ -84,24 +90,26 @@ def walked(deal, heard, night):
 class ThePitHagChoosesTheGoon(SolverTest):
 
     def test_it_makes_nothing(self):
-        deal, heard, _st = game(1506, HP)
-        self.assertEqual(deal.goon_first.get(3, (None,))[0],
+        deal, heard, _st = game(636, HP)
+        self.assertEqual(deal.goon_first.get(4, (None,))[0],
                          deal.roles.index("PitHag"))
-        self.assertFalse([c for c in deal.changes if c[0] == "N3"])
-        self.assertFalse([r for r in heard if r.night == 3
+        self.assertFalse([c for c in deal.changes if c[0] == "N4"])
+        self.assertFalse([r for r in heard if r.night == 4
                           and type(r).__name__ == "PitHagChoice"])
 
     def test_both_walks_agree(self):
-        deal, heard, _st = game(1506, HP)
-        walk, sim = walked(deal, heard, 3)
+        deal, heard, _st = game(636, HP)
+        walk, sim = walked(deal, heard, 4)
         self.assertEqual(walk, sim)
 
 
 class TheAcrobatAndTheSwappedDemon(SolverTest):
 
     def test_the_acrobat_dies(self):
-        deal, heard, _st = game(2064, HS)
-        walk, sim = walked(deal, heard, 4)
+        deal, heard, _st = game(34215, HS)
+        self.assertEqual(deal.changes[:2],
+                         [("N2", 0, "Vortox"), ("N2", 3, "SnakeCharmer")])
+        walk, sim = walked(deal, heard, 2)
         self.assertEqual(walk, sim)
         self.assertEqual(deal.roles[sim[0]], "Acrobat")
 
@@ -109,7 +117,9 @@ class TheAcrobatAndTheSwappedDemon(SolverTest):
 class ALleechThePitHagMade(SolverTest):
 
     def test_both_walks_agree(self):
-        deal, heard, _st = game(1341, HB)
+        deal, heard, _st = game(556, HB)
+        self.assertEqual(deal.roles[6], "Yaggababble")
+        self.assertIn(("N3", 6, "Lleech"), deal.changes)
         walk, sim = walked(deal, heard, 3)
         self.assertEqual(walk, sim)
 
@@ -117,36 +127,34 @@ class ALleechThePitHagMade(SolverTest):
 class TheStarLeftBeforeThePitHagCame(SolverTest):
 
     def test_the_game(self):
-        deal, _heard, _st = game(729, HS)
-        self.assertEqual(deal.changes[:4],
-                         [("N2", 5, "Pukka"), ("N2", 3, "SnakeCharmer"),
-                          ("N2", 5, "Imp"), ("N3", 3, "Lleech")])
-        self.assertIn(("N3", 8, "Imp"), deal.changes)
+        deal, _heard, _st = game(3438, HS)
+        self.assertEqual(deal.roles[5], "ScarletWoman")
+        self.assertEqual(deal.changes,
+                         [("D1", 5, "Lleech"), ("N2", 1, "Lleech"),
+                          ("N2", 5, "SnakeCharmer"), ("N4", 5, "FangGu")])
 
-    def test_the_scarlet_woman_takes_the_star(self):
-        deal, _heard, st = game(729, HS)
+    def test_the_pit_hag_makes_the_seat_left_behind(self):
+        deal, _heard, st = game(3438, HS)
         told = [{(c.phase, c.seat, c.role) for c in changes}
                 for changes, _cost in S.possible_timelines(deal.world(), st)]
-        self.assertTrue(any(("N3", 8, "Imp") in t for t in told))
+        self.assertTrue(any(("N4", 5, "FangGu") in t for t in told))
 
     def test_the_true_world_is_kept(self):
-        deal, _heard, st = game(729, HS)
+        deal, _heard, st = game(3438, HS)
         self.assertIsNotNone(S.explanation_cost(deal.world(), st))
 
     def test_both_languages_keep_it(self):
-        # The whole board has 96,408 legal deals and takes Python twenty
-        # minutes; the true world alone is asked in both.
+        # Seed 729's whole board had 96,408 legal deals and took Python
+        # twenty minutes; the true world alone is asked in both.
         import play_games
         from make_fixtures import played
-        deal, _heard, st = game(729, HS)
+        deal, _heard, st = game(3438, HS)
         with asked():
-            rng = random.Random(729)
+            rng = random.Random(3438)
             script = play_games.an_awkward_script(rng, must_have=HS)
-            import simulate as _sim     # the Demon as before 19.11.2026
-            with _sim.victims_as_before():
-                payload = played("s729", script, 729,
-                                 [7, 8, 9, 10, 11][729 % 5], 4,
-                                 rng=rng)["payload"]
+            payload = played("s3438", script, 3438,
+                             [7, 8, 9, 10, 11][3438 % 5], 4,
+                             rng=rng)["payload"]
         js = ("import {readBoard} from './js/api.mjs';"
               "import {explanationCost} from './js/scoring.mjs';"
               "import {World} from './js/worlds.mjs';"
