@@ -16,6 +16,12 @@ Philosopher with the Snake Charmer's ability chose the Goon at 220. The
 simulator never asked the Goon about a Snake Charmer, so the Ojo at 490
 counted as the first, went drunk, and the Goon it named lived. The
 night-walk had it right.
+
+Since 10.12.2026 the simulator's Demon mostly kills good players. The
+Innkeeper's test stands on seed 1097 of the same line (the Pit-Hag makes
+the poisoned Plague Doctor an Innkeeper at 280 in night 4); seed 1107
+still has the Philosopher choosing the Goon, but the Ojo no longer kills
+it that night, so only the walks are compared.
 """
 import json
 import pathlib
@@ -44,9 +50,7 @@ def game(seed, must):
     rng = random.Random(seed)
     script = play_games.an_awkward_script(rng, must_have=must)
     n = [7, 8, 9, 10, 11][seed % 5]
-    import simulate as _sim     # the Demon as before 19.11.2026
-    with _sim.victims_as_before():
-        deal, heard = simulate.play(n, rng, nights=4, script=script)
+    deal, heard = simulate.play(n, rng, nights=4, script=script)
     cl, wk, _ = C.claims_for(deal, rng, script=script)
     st = GameState(n_players=n, script=script, claims=cl, wakes=wk,
                    infos=list(heard), votes=dict(deal.votes),
@@ -57,19 +61,21 @@ def game(seed, must):
 class AnInnkeeperMadeAfterItsPlace(SolverTest):
 
     def test_does_not_choose_that_night(self):
-        deal, _heard, st = game(1439, PLAGUE)
-        self.assertIn(("N4", 9, "Innkeeper"), deal.changes)
-        self.assertEqual(deal.made_at[(4, 9)], 280)
-        # Poisoned beside the No Dashii, and asleep all the same.
+        deal, _heard, st = game(1097, PLAGUE)
+        self.assertEqual(deal.roles[5], "PlagueDoctor")
+        self.assertIn(("N4", 5, "Innkeeper"), deal.changes)
+        self.assertEqual(deal.made_at[(4, 5)], 280)
+        self.assertFalse(deal.working(5, 4))
+        # Poisoned, and asleep all the same.
         self.assertEqual(deal.innkeeper_drunk, {})
         self.assertEqual(deal.innkeeper_guarded, {})
 
     def test_the_true_world_is_kept(self):
-        deal, _heard, st = game(1439, PLAGUE)
+        deal, _heard, st = game(1097, PLAGUE)
         self.assertIsNotNone(S.explanation_cost(deal.world(), st))
 
     def test_the_solver_offers_only_who_held_it_at_its_turn(self):
-        deal, _heard, st = game(1439, PLAGUE)
+        deal, _heard, st = game(1097, PLAGUE)
         # The worlds the plan is asked about carry the Pit-Hag's change.
         seen = []
         given = S._plan_as_given
@@ -83,25 +89,24 @@ class AnInnkeeperMadeAfterItsPlace(SolverTest):
         finally:
             S._plan_as_given = given
         made = [w for w in seen
-                if any(c.phase == "N4" and c.seat == 9
+                if any(c.phase == "N4" and c.seat == 5
                        and c.role == "Innkeeper"
                        for c in getattr(w, "changes", ()))]
         self.assertTrue(made)
         for world in made:
             got = S.an_innkeeper_drunks_one_of_the_two_it_guards(world, st,
                                                                  4)
-            self.assertNotIn(9, [s.actor for s in got])
+            self.assertNotIn(5, [s.actor for s in got])
 
 
 class AGoonChosenByASnakeCharmer(SolverTest):
 
-    def test_drunks_the_charmer_and_the_ojo_kills_it(self):
+    def test_drunks_the_charmer(self):
         import nightwalk
         deal, heard, _st = game(1107, CHARMER)
         self.assertEqual(deal.philosophies.get(4), "SnakeCharmer")
         self.assertEqual(deal.roles[5], "Goon")
         self.assertEqual(deal.goon_first[2], (4, 5))
-        self.assertEqual(deal.deaths.get(5), "N2")
         for night in range(2, deal.nights_played + 1):
             with self.subTest(night=night):
                 got = nightwalk.walk(deal, night,
@@ -121,13 +126,11 @@ class BothLanguagesAgree(SolverTest):
         import app
         import play_games
         from make_fixtures import played
-        rng = random.Random(1439)
+        rng = random.Random(1097)
         script = play_games.an_awkward_script(rng, must_have=PLAGUE)
-        import simulate as _sim     # the Demon as before 19.11.2026
-        with _sim.victims_as_before():
-            payload = played("s1439", script, 1439,
-                             [7, 8, 9, 10, 11][1439 % 5], 4,
-                             rng=rng)["payload"]
+        payload = played("s1097", script, 1097,
+                         [7, 8, 9, 10, 11][1097 % 5], 4,
+                         rng=rng)["payload"]
         js = ("import {solveBoard} from './js/api.mjs';"
               "const p=JSON.parse(process.argv[1]);"
               "const r=solveBoard(p); console.log(JSON.stringify("
