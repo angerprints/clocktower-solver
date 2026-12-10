@@ -207,8 +207,21 @@ def _before_a_party(world, state, night, got):
                         source.capacity, source.actor)
                 if mark not in have:
                     have.add(mark)
-                    out.append(source)
+                    out.append(_until_the_party(source))
     return out
+
+
+def _until_the_party(source):
+    """A source only a turn before the party saw held until the party,
+    and the plan settles whole nights: whoever had to work after it may
+    have been sober by then. On offer, never forced (Stelle 120,
+    10.12.2026: a No Dashii that chose the Vigormortis at the party after
+    killing the Hatter kept a Professor at 640 poisoned all night, and
+    the true world was lost)."""
+    if not source.unavoidable():
+        return source
+    return source._replace(cost=lambda who: 1.0,
+                           repeat_cost=lambda who: 1.0)
 
 
 def _alive_through(world, state, seat, night):

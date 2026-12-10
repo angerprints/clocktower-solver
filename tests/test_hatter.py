@@ -264,9 +264,6 @@ class ThePrune(SolverTest):
                 self.assertAlmostEqual(a["demon_pct"], b["demon_pct"])
 
 
-KNOWN_LOST = {92: "Stelle 120"}
-
-
 class TheSimulator(SolverTest):
     """Played games: the true world is kept wherever the Hatter was
     claimed, and the night-walk agrees on every night with a tea party."""
@@ -306,11 +303,7 @@ class TheSimulator(SolverTest):
                 lost.append(seed)
         self.assertGreater(parties, 20)
         self.assertEqual(walked, [])
-        # Stelle 120 (19.11.2026): a No Dashii that the Demon's own kill
-        # of the Hatter turns into a Vigormortis, and a Professor beside
-        # it raising somebody that night. The solver keeps its neighbour
-        # poisoned all night.
-        self.assertEqual([s for s in lost if s not in KNOWN_LOST], [])
+        self.assertEqual(lost, [])
 
 
 class TwoLivingDemons(SolverTest):
