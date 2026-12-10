@@ -37,17 +37,22 @@ from botc.worlds import Change, PitHagDemon, Timeline, World  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # seed: (characters the gate line asks for, what the Pit-Hag made) —
-# found with SIM_PIT_HAG_DEMONS=0.5; every one was lost before. 207 is the
+# found with SIM_PIT_HAG_DEMONS=0.5. Until 10.12.2026 these were 41, 109,
+# 207, 526, 1593 and 2825, every one lost before Stelle 83 (207 the
 # Flowergirl that asked one Demon, 526 an Ojo that need not kill on its
 # arbitrary night, 1593 a Leviathan whose Scarlet Woman steps up before a
 # Fortune Teller, 2825 a No Dashii made something else after a Snake
-# Charmer chose it.
-PLAYED = {41: (("PitHag",), "good"),
-          109: (("PitHag",), "evil"),
-          207: (("PitHag",), "good"),
-          526: (("PitHag", "Vortox", "Flowergirl"), "type"),
-          1593: (("PitHag", "ScarletWoman", "FangGu"), "good"),
-          2825: (("PitHag", "Barber", "SnakeCharmer"), "type")}
+# Charmer chose it). The simulator whose Demon mostly kills good players
+# plays them otherwise; these are the first games on each line where the
+# Pit-Hag makes the same kind of Demon and the true world is kept (on the
+# Barber's line one with seven players: the first, 43, took Python seven
+# minutes and more to count).
+PLAYED = {12: (("PitHag",), "good"),
+          89: (("PitHag",), "evil"),
+          27: (("PitHag",), "good"),
+          44: (("PitHag", "Vortox", "Flowergirl"), "type"),
+          31: (("PitHag", "ScarletWoman", "FangGu"), "good"),
+          420: (("PitHag", "Barber", "SnakeCharmer"), "type")}
 
 
 class asked:
@@ -71,9 +76,7 @@ def game(seed, must=("PitHag",)):
     rng = random.Random(seed)
     script = play_games.an_awkward_script(rng, must_have=must)
     n = [7, 8, 9, 10, 11][seed % 5]
-    import simulate as _sim     # the Demon as before 19.11.2026
-    with _sim.victims_as_before():
-        deal, heard = simulate.play(n, rng, nights=4, script=script)
+    deal, heard = simulate.play(n, rng, nights=4, script=script)
     cl, wk, _ = C.claims_for(deal, rng, script=script)
     st = GameState(n_players=n, script=script, claims=cl, wakes=wk,
                    infos=list(heard), votes=dict(deal.votes),
@@ -149,10 +152,8 @@ def _payloads():
             rng = random.Random(seed)
             script = play_games.an_awkward_script(rng, must_have=must)
             n = [7, 8, 9, 10, 11][seed % 5]
-            import simulate as _sim     # the Demon as before 19.11.2026
-            with _sim.victims_as_before():
-                out.append(played(f"s{seed}", script, seed, n, 4,
-                                  rng=rng)["payload"])
+            out.append(played(f"s{seed}", script, seed, n, 4,
+                              rng=rng)["payload"])
     return out
 
 

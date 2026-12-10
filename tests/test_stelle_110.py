@@ -11,6 +11,11 @@ Seed 1466 of the gate line Pit-Hag, Barber, Snake Charmer (Stelle 83, the
 switch on): on night 3 the Snake Charmer (seat 3) swaps with the
 Yaggababble (seat 1), and the Pit-Hag makes seat 1, now good, an Imp. The
 solver kept the world but called the Imp evil.
+
+Since 10.12.2026 the game is seed 3183 of the same line (the simulator
+whose Demon mostly kills good players plays 1466 otherwise): on night 2
+the Snake Charmer (seat 7) swaps with the Shabaloth (seat 4), and the
+Pit-Hag makes seat 4, now good, a No Dashii.
 """
 import json
 import pathlib
@@ -29,9 +34,10 @@ from botc.info import GameState                   # noqa: E402
 
 MUST = ("PitHag", "Barber", "SnakeCharmer")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+SEED = 3183
 
 
-def game(seed=1466, must=MUST):
+def game(seed=SEED, must=MUST):
     import claims as C
     import play_games
     import simulate
@@ -41,9 +47,7 @@ def game(seed=1466, must=MUST):
         rng = random.Random(seed)
         script = play_games.an_awkward_script(rng, must_have=must)
         n = [7, 8, 9, 10, 11][seed % 5]
-        import simulate as _sim     # the Demon as before 19.11.2026
-        with _sim.victims_as_before():
-            deal, heard = simulate.play(n, rng, nights=4, script=script)
+        deal, heard = simulate.play(n, rng, nights=4, script=script)
         cl, wk, _ = C.claims_for(deal, rng, script=script)
     finally:
         simulate.PIT_HAG_DEMONS = was
@@ -54,15 +58,15 @@ def game(seed=1466, must=MUST):
 
 
 def _imps(deal, st):
-    """(side of the Imp on seat 1, did the Snake Charmer swap on night 3)
-    for every story that makes it."""
+    """(side of the No Dashii on seat 4, did the Snake Charmer swap on
+    night 2) for every story that makes it."""
     out = []
     for timeline, _cost in S.possible_timelines(deal.world(), st):
         changes = timeline
-        imp = [c for c in changes if c.seat == 1 and c.role == "Imp"]
+        imp = [c for c in changes if c.seat == 4 and c.role == "NoDashii"]
         if not imp:
             continue
-        swapped = any(c.phase == "N3" and c.seat == 1
+        swapped = any(c.phase == "N2" and c.seat == 4
                       and c.role == "SnakeCharmer" for c in changes)
         out.append((imp[0].side, swapped))
     return out
@@ -72,11 +76,12 @@ class ThePitHagAfterTheSnakeCharmer(SolverTest):
 
     def test_the_game(self):
         deal, _st = game()
-        self.assertEqual(deal.roles[1], "Yaggababble")
-        self.assertEqual(deal.roles[3], "SnakeCharmer")
+        self.assertEqual(deal.roles[4], "Shabaloth")
+        self.assertEqual(deal.roles[7], "SnakeCharmer")
+        self.assertEqual(deal.roles[1], "PitHag")
         self.assertEqual(deal.changes[:3],
-                         [("N3", 3, "Yaggababble"), ("N3", 1, "SnakeCharmer"),
-                          ("N3", 1, "Imp")])
+                         [("N2", 7, "Shabaloth"), ("N2", 4, "SnakeCharmer"),
+                          ("N2", 4, "NoDashii")])
 
     def test_the_imp_is_good_after_the_swap(self):
         deal, st = game()
@@ -102,13 +107,11 @@ class BothLanguagesAgree(SolverTest):
         was = simulate.PIT_HAG_DEMONS
         simulate.PIT_HAG_DEMONS = 0.5
         try:
-            rng = random.Random(1466)
+            rng = random.Random(SEED)
             script = play_games.an_awkward_script(rng, must_have=MUST)
-            import simulate as _sim     # the Demon as before 19.11.2026
-            with _sim.victims_as_before():
-                payload = played("s1466", script, 1466,
-                                 [7, 8, 9, 10, 11][1466 % 5], 4,
-                                 rng=rng)["payload"]
+            payload = played(f"s{SEED}", script, SEED,
+                             [7, 8, 9, 10, 11][SEED % 5], 4,
+                             rng=rng)["payload"]
         finally:
             simulate.PIT_HAG_DEMONS = was
         js = ("import {solveBoard} from './js/api.mjs';"
@@ -124,7 +127,7 @@ class BothLanguagesAgree(SolverTest):
         for a, b in zip(from_js, from_py):
             self.assertAlmostEqual(a, b, places=6)
         # The seat the Demon left is good in most stories now (was 100 %).
-        self.assertLess(from_py[1], 50)
+        self.assertLess(from_py[4], 50)
 
 
 if __name__ == "__main__":

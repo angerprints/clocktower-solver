@@ -30,14 +30,17 @@ from botc.info import GameState                   # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 INN = ("Innkeeper", "Psychopath", "Sailor")
 # name, seed, players, nights, must have
+# All but the Pixie's game found again on 10.12.2026 under the simulator
+# whose Demon mostly kills good players (2255, 2801, 1674, 480, 1259 and
+# 229 before): the same event on each line, not the same game.
 PLAYED = (
-    ("bounty-hunter-faux-paw", 2255, 7, 4, ("Kazali", "BountyHunter")),
-    ("mathematician-vortox-charmer", 2801, 8, 4, INN),
-    ("mathematician-vortox-sailor", 1674, 11, 4, INN),
-    ("fang-gu-guarded", 480, 7, 4, INN),
-    ("fang-gu-guarded", 1259, 11, 4, INN),
+    ("bounty-hunter-faux-paw", 25, 7, 4, ("Kazali", "BountyHunter")),
+    ("mathematician-vortox", 185, 8, 4, INN),
+    ("mathematician-vortox", 55, 11, 4, INN),
+    ("fang-gu-guarded", 97, 7, 4, INN),
+    ("fang-gu-guarded", 94, 11, 4, INN),
     ("pixie-made-on-night-one", 1439, 11, 4, INN),
-    ("philosopher-made-on-night-one", 229, 11, 4,
+    ("philosopher-made-on-night-one", 212, 11, 4,
      ("Huntsman", "Damsel", "Pixie")),
 )
 
@@ -48,9 +51,7 @@ def game(seed, n, nights, must):
     import simulate
     rng = random.Random(seed)
     script = play_games.an_awkward_script(rng, must_have=must)
-    import simulate as _sim     # the Demon as before 19.11.2026
-    with _sim.victims_as_before():
-        deal, heard = simulate.play(n, rng, nights=nights, script=script)
+    deal, heard = simulate.play(n, rng, nights=nights, script=script)
     cl, wk, _ = C.claims_for(deal, rng, script=script)
     st = GameState(n_players=n, script=script, claims=cl, wakes=wk,
                    infos=list(heard), votes=dict(deal.votes),
@@ -92,8 +93,10 @@ class AGuardedFangGuDoesNotJump(SolverTest):
     def test_the_outsider_dies_and_the_fang_gu_lives(self):
         deal, _heard, _st = game(*PLAYED[3][1:])
         self.assertIsNone(getattr(deal, "fanggu_jump", None))
-        self.assertEqual(deal.deaths.get(2), "N2")       # the Damsel
-        self.assertNotEqual(deal.deaths.get(4), "N2")    # the Fang Gu
+        self.assertEqual(deal.roles[1], "Butler")
+        self.assertEqual(deal.deaths.get(1), "N2")       # the Butler
+        self.assertEqual(deal.roles[0], "FangGu")
+        self.assertNotEqual(deal.deaths.get(0), "N2")    # the Fang Gu
 
 
 class APixieMadeOnTheFirstNight(SolverTest):
@@ -126,10 +129,8 @@ def _payloads():
     for name, seed, n, nights, must in PLAYED:
         rng = random.Random(seed)
         script = play_games.an_awkward_script(rng, must_have=must)
-        import simulate as _sim     # the Demon as before 19.11.2026
-        with _sim.victims_as_before():
-            out.append(played(name, script, seed, n, nights,
-                              rng=rng)["payload"])
+        out.append(played(name, script, seed, n, nights,
+                          rng=rng)["payload"])
     return out
 
 
