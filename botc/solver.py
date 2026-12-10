@@ -307,6 +307,45 @@ TOLD_NOT_CHOSEN = frozenset({"BecameInfo", "CerenovusMadness",
                              "HarpyMadness"})
 
 
+# A trial (10.12.2026, claude/hauptziel-bmr3-lesarten.md, A Weg 1, to be
+# measured before anything is built): a made-up reading costs as much as
+# it is likely to make up just this answer. The prices above stand for a
+# reading with three answers (an Empath's 0, 1 or 2); one with more
+# answers costs that much less, one with two that much more. 0 leaves the
+# prices as they are.
+ANSWER_PRICING = 0.0
+
+
+def answers_of(info, state):
+    """How many answers a reading of this kind could have given, counted
+    against the real one: a Washerwoman's pair and Townsfolk weigh
+    against the one decoy the Storyteller picks. Three where not known."""
+    n = state.n_players
+    script = state.script
+    kind = type(info).__name__
+    teams = {t: len(getattr(script, t, None) or ())
+             for t in ("townsfolk", "outsiders", "minions", "demons")}
+    evil = 1 + {5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 2, 11: 2, 12: 2,
+                13: 3, 14: 3, 15: 3}.get(n, 2)
+    every = sum(teams.values()) or 22
+    table = {
+        "Washerwoman": (n - 1) * max(teams["townsfolk"], 1) / 2,
+        "Librarian": (n - 1) * (max(teams["outsiders"], 1) + 1) / 2,
+        "Investigator": (n - 1) * max(teams["minions"], 1) / 2,
+        "Chef": evil, "Empath": 3, "FortuneTeller": 2,
+        "Undertaker": every, "Ravenkeeper": every,
+        "GrandmotherInfo": (n - 1) * max(teams["townsfolk"], 1),
+        "ChambermaidInfo": 3, "OracleInfo": evil + 1,
+        "FlowergirlInfo": 2, "TownCrierInfo": 2, "SeamstressInfo": 2,
+        "ClockmakerInfo": max(n // 2, 2), "MathematicianInfo": max(n // 2, 2),
+        "JugglerInfo": 6, "DreamerInfo": max(teams["townsfolk"]
+                                              + teams["outsiders"], 2),
+        "SageInfo": 2, "StewardInfo": n - 1, "KnightInfo": (n - 1) / 2,
+        "ShugenjaInfo": 2, "NobleInfo": (n - 1) / 3,
+    }
+    return max(float(table.get(kind, 3)), 1.0)
+
+
 def invention_cost(info, state=None):
     """What a world pays for having made this reading up.
 
@@ -321,6 +360,8 @@ def invention_cost(info, state=None):
     base = FABRICATED_INFO_PENALTY
     if state is not None and fits_the_claims(info, state):
         base = FABRICATED_FITS_CLAIMS
+    if ANSWER_PRICING and state is not None:
+        base = base * 3.0 / answers_of(info, state)
     return min(1.0, base / (INFO_TRUST_STEP ** trust))
 
 
