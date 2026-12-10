@@ -57,6 +57,7 @@ WRONG = {
     r"Faux[ -]Paw": "Falsche Pfote (faux paw)",
     r"Ermittler\w*": "Detektiv (Investigator)",
     r"Ausrufer\w*": "Marktschreier (Town Crier)",
+    r"Advokat des Teufels": "Teufelsadvokat (Devil's Advocate)",
 }
 
 # A real name, of a character that is easy to mean by mistake.
