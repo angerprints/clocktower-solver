@@ -19,7 +19,9 @@ seeds = [r["seed"] for r in map(json.loads, open(sys.argv[3]))
 caught = []
 _tally = S._tally
 def spy(acc, world, view, state, weight, n, phase):
-    caught.append((id(world), frozenset(view.demons_at(phase)), weight))
+    # The world itself, not its id: a freed world's id comes back for the
+    # next one, and two worlds would merge (found 11.12.2026).
+    caught.append((world, frozenset(view.demons_at(phase)), weight))
     return _tally(acc, world, view, state, weight, n, phase)
 S._tally = spy
 for seed in seeds:
@@ -38,9 +40,9 @@ for seed in seeds:
     r = S.analyze(st, rng=random.Random(1))
     total = collections.Counter(); best = collections.Counter(); worlds = collections.defaultdict(set)
     per = collections.defaultdict(float)
-    for wid, dems, wt in caught:
+    for world, dems, wt in caught:
         for s in dems:
-            per[(wid, s)] += wt
+            per[(id(world), s)] += wt
     for (wid, s), wt in per.items():
         total[s] += wt; best[s] = max(best[s], wt); worlds[s].add(wid)
     mean = {s: total[s] / len(worlds[s]) for s in total}
