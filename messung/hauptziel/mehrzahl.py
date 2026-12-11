@@ -11,7 +11,11 @@ from botc.info import GameState
 sc = {"BMR": scripts.BAD_MOON_RISING, "SV": scripts.SECTS_AND_VIOLETS,
       "TB": scripts.TROUBLE_BREWING}[sys.argv[1]]
 out = open(sys.argv[2], "a")
-seeds = [r["seed"] for r in map(json.loads, open(sys.argv[3])) if r["alive"] == 3]
+# A fourth argument "alle": every game of the baseline, not just the last
+# three.
+every = len(sys.argv) > 4 and sys.argv[4] == "alle"
+seeds = [r["seed"] for r in map(json.loads, open(sys.argv[3]))
+         if every or r["alive"] == 3]
 caught = []
 _tally = S._tally
 def spy(acc, world, view, state, weight, n, phase):
@@ -43,7 +47,7 @@ for seed in seeds:
     def top(score):
         if demon not in score: return False
         return all(score[s] <= score[demon] + 1e-15 for s in score)
-    rec = dict(seed=seed, n=n, demon=demon, sampled=bool(r.get("sampled")),
+    rec = dict(seed=seed, n=n, demon=demon, alive=len(d.alive_at(end)), sampled=bool(r.get("sampled")),
                rows_top=(r["rows"] and all(row["demon_pct"] <= r["rows"][demon]["demon_pct"] + 1e-9 for row in r["rows"])),
                sum=top(total), mean=top(mean), max=top(best),
                worlds={str(s): len(v) for s, v in worlds.items()})
