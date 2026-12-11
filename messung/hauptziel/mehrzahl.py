@@ -50,5 +50,7 @@ for seed in seeds:
     rec = dict(seed=seed, n=n, demon=demon, alive=len(d.alive_at(end)), sampled=bool(r.get("sampled")),
                rows_top=(r["rows"] and all(row["demon_pct"] <= r["rows"][demon]["demon_pct"] + 1e-9 for row in r["rows"])),
                sum=top(total), mean=top(mean), max=top(best),
-               worlds={str(s): len(v) for s, v in worlds.items()})
+               worlds={str(s): len(v) for s, v in worlds.items()},
+               total={str(s): v for s, v in total.items()},
+               best={str(s): v for s, v in best.items()})
     out.write(json.dumps(rec) + "\n"); out.flush()
