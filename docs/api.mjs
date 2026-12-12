@@ -434,6 +434,8 @@ export function solveBoard(payload, {maxWorlds = EXACT_LIMIT} = {}) {
   }
 
   let result;
+  let relaxed = false;
+  let diagnosis = null;
   try {
     // The caller's ceiling, not the default.
     //
@@ -443,6 +445,13 @@ export function solveBoard(payload, {maxWorlds = EXACT_LIMIT} = {}) {
     // sampled here and not in Python, and the two answers differed by
     // three points of sampling noise on a board where no rule differs.
     result = analyze(state, !!payload.allow_good_lies, maxWorlds);
+    // Stelle 93: nothing fits without a good player lying, so ask once
+    // more with good lies allowed and say so. See app.py `run_solve`.
+    if (!result.valid && !payload.allow_good_lies) {
+      diagnosis = whyNothingFits(state);
+      const again = analyze(state, true, maxWorlds);
+      if (again.valid) { result = again; relaxed = true; }
+    }
   } catch (err) {
     if (err instanceof OffScript) return {error: err.message};
     throw err;
@@ -474,7 +483,9 @@ export function solveBoard(payload, {maxWorlds = EXACT_LIMIT} = {}) {
   // page shows no figures then (the Hatter's Stufe 1, 22.10.2026).
   if (result.unreckoned && Object.keys(result.unreckoned).length)
     reply.unreckoned = result.unreckoned;
-  if (!result.valid) reply.diagnosis = whyNothingFits(state);
+  if (!result.valid || relaxed)
+    reply.diagnosis = diagnosis || whyNothingFits(state);
+  if (relaxed) reply.good_lies = true;
   return reply;
 }
 

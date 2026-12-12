@@ -204,10 +204,19 @@ function beforeAParty(world, state, night, got) {
     for (const source of readingAt(phase, slot, slot,
                                    () => rule(world, state, night))) {
       const mark = sourceMark(source);
-      if (!have.has(mark)) { have.add(mark); out.push(source); }
+      if (!have.has(mark)) { have.add(mark); out.push(untilTheParty(source)); }
     }
   }
   return out;
+}
+
+/** On offer, never forced: it held until the party only (Stelle 120).
+ * See impairment.py `_until_the_party`. */
+function untilTheParty(source) {
+  if (!source.unavoidable()) return source;
+  return new Source(source.name, source.seats, {
+    capacity: source.capacity, cost: () => 1.0, repeatCost: () => 1.0,
+    actor: source.actor, holder: source.holder});
 }
 
 export const aliveThrough = (world, state, seat, night) =>
