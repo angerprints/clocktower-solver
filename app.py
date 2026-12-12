@@ -596,6 +596,19 @@ def run_solve(payload):
 
     result = analyze(state, allow_good_lies=bool(payload.get("allow_good_lies")),
                      max_worlds=MAX_WORLDS)
+    # Stelle 93 (12.12.2026): nothing fits without a good player lying.
+    # The commonest lie is an Outsider hiding behind a Townsfolk claim, so
+    # the board is asked once more with good lies allowed, and the reply
+    # says it was. An empty board told the table nothing.
+    # What made the honest board fit nothing stays in the reply: the
+    # entries to look at first are as useful as the figures.
+    relaxed = False
+    diagnosis = None
+    if result["valid"] == 0 and not payload.get("allow_good_lies"):
+        diagnosis = _why_nothing_fits(state)
+        again = analyze(state, allow_good_lies=True, max_worlds=MAX_WORLDS)
+        if again["valid"]:
+            result, relaxed = again, True
 
     samples = []
     for w in result["samples"]:
@@ -607,8 +620,8 @@ def run_solve(payload):
             seats.append(tag)
         samples.append(seats)
 
-    if result["valid"] == 0:
-        result["diagnosis"] = _why_nothing_fits(state)
+    if result["valid"] == 0 or relaxed:
+        result["diagnosis"] = diagnosis or _why_nothing_fits(state)
 
     rows = []
     for row in result["rows"]:
@@ -622,6 +635,8 @@ def run_solve(payload):
              "rows": rows, "samples": samples}
     if "diagnosis" in result:
         reply["diagnosis"] = result["diagnosis"]
+    if relaxed:
+        reply["good_lies"] = True
 
     hints = result.get("mastermind") or mastermind_days(state)
     if hints:
