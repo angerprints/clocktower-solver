@@ -408,6 +408,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
 
 footer{padding:0 18px 40px}
 .err{background:#F6DCDC;border:1px solid var(--crimson);color:#5C1014;padding:9px 12px;border-radius:2px;margin-bottom:12px;font-size:14px}
+.caution{background:#F7EDD2;border:1px solid #B8892B;color:#4A3510;padding:9px 12px;border-radius:2px;margin-bottom:12px;font-size:14px}
 .samples{font-size:13px;color:var(--ink-soft);line-height:1.75}
 .samples div{white-space:nowrap;overflow-x:auto}
 
@@ -3183,11 +3184,11 @@ async function doSolve(){
     } else {
       // Stelle 93: nothing fitted with every good player honest, so the
       // solver asked again letting good players lie.
-      if(data.good_lies) $("#error").innerHTML = `<div class="warn"><b>Nothing fits unless a good player is lying.</b> `
+      if(data.good_lies) $("#error").innerHTML = `<div class="caution"><b>Nothing fits unless a good player is lying.</b> `
         + `These figures let good players lie, most often an Outsider hiding behind a Townsfolk claim. `
         + `Check the claims if that seems unlikely.`
         + ((data.diagnosis && data.diagnosis.culprits && data.diagnosis.culprits.length)
-           ? ` With everyone honest, removing any one of these would also let a world through:`
+           ? ` Without any one of these entries, a world fits with everyone honest:`
              + `<ul style="margin:6px 0 0 18px">` + data.diagnosis.culprits.map(c=>`<li>${esc(c.label)}</li>`).join("") + `</ul>`
            : ``)
         + `</div>`;
