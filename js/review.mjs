@@ -42,12 +42,42 @@ export function lastNight(payload) {
   return last;
 }
 
+const keyOf = name => (lookup(name) || {key: name}).key;
+
+/** What a seat claimed by the morning after night `night`, and every
+ * character it had claimed by then (Stelle 9, 12.12.2026).
+ *
+ * `claims` on a seat is its history, oldest first: `{day, claim}`, each
+ * the day it was first said. The last entry is the claim on the seat
+ * now, whatever it says: the dropdown corrects the current claim. A claim said on day d counts from morning
+ * d — claims come at the start of the day, before the execution (C Weg
+ * 1). Without a history the one claim counts from the first morning, as
+ * it always did. */
+export function claimAt(seat, night) {
+  const history = Array.isArray(seat.claims) && seat.claims.length
+    ? seat.claims : null;
+  if (!history) {
+    const claim = seat.claim || "";
+    return {claim, ever: new Set(claim ? [keyOf(claim)] : [])};
+  }
+  let claim = "";
+  const ever = new Set();
+  for (const [i, entry] of history.entries()) {
+    if ((+entry.day || 1) > night) break;
+    claim = (i === history.length - 1 ? seat.claim : entry.claim) || "";
+    if (claim) ever.add(keyOf(claim));
+  }
+  return {claim, ever};
+}
+
 /** The board as the table knew it at dawn after night `night`. */
 export function boardAt(payload, night) {
   const early = (kind, k) =>
     DAY_EVENTS.has(kind) ? k < night : k <= night;
-  const players = (payload.players || []).map(seat => ({
+  const claimed = (payload.players || []).map(seat => claimAt(seat, night));
+  const players = (payload.players || []).map((seat, i) => ({
     ...seat,
+    claim: claimed[i].claim,
     events: (seat.events || []).filter(code => {
       const k = parseInt(String(code).slice(1), 10);
       return Number.isFinite(k) && early(String(code)[0].toUpperCase(), k);
@@ -55,9 +85,21 @@ export function boardAt(payload, night) {
     voted: (seat.voted || []).filter(day => +day < night),
     nominated: (seat.nominated || []).filter(day => +day < night),
   }));
+  // A reading a character gives is heard once its seat says it is that
+  // character, and stays heard (D Weg 1, Stelle 9). Only for seats with a
+  // history: one claim from the first morning was the old rule.
+  const heardBy = row => {
+    const seat = (payload.players || [])[row.player];
+    if (!seat || !Array.isArray(seat.claims) || !seat.claims.length)
+      return true;
+    const found = lookup(row.type);
+    if (!found) return true;
+    return claimed[row.player].ever.has(found.key);
+  };
   const infos = (payload.infos || []).filter(row =>
-    DAY_ROWS.has(row.type) ? (row.night || 1) < night
-                           : (row.night || 1) <= night);
+    (DAY_ROWS.has(row.type) ? (row.night || 1) < night
+                            : (row.night || 1) <= night)
+    && heardBy(row));
   return {
     ...payload,
     players,

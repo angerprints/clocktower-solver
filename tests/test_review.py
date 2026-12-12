@@ -179,5 +179,86 @@ class ASavedGameCanBeSentOn(SolverTest):
         self.assertIn("After the game", got.stderr)
 
 
+# Stelle 9 (12.12.2026): seat 5 said Monk, then Undertaker from day 3,
+# and its Undertaker readings were heard only then. Seat 7 said nothing
+# until day 2.
+CHANGED = json.loads(json.dumps(BOARD))
+CHANGED["players"][4]["claims"] = [{"day": 1, "claim": "Monk"},
+                                   {"day": 3, "claim": "Undertaker"}]
+CHANGED["players"][6]["claims"] = [{"day": 1, "claim": ""},
+                                   {"day": 2, "claim": "Saint"}]
+
+
+@unittest.skipUnless(NODE, "Node is not installed")
+class AClaimCountsFromTheDayItWasSaid(SolverTest):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.got = node("""
+            import {boardAt} from "./js/review.mjs";
+            const [b, plain] = JSON.parse(process.argv[1]);
+            const at = (x, k) => boardAt(x, k);
+            console.log(JSON.stringify({
+              b: [1, 2, 3].map(k => at(b, k)),
+              plain: [1, 2, 3].map(k => at(plain, k))}));
+        """, json.dumps([CHANGED, BOARD]))
+
+    def claims(self, k):
+        return [p["claim"] for p in self.got["b"][k - 1]["players"]]
+
+    def test_the_claim_of_each_morning(self):
+        self.assertEqual(self.claims(1)[4], "Monk")
+        self.assertEqual(self.claims(2)[4], "Monk")
+        self.assertEqual(self.claims(3)[4], "Undertaker")
+
+    def test_no_claim_before_the_first(self):
+        self.assertEqual(self.claims(1)[6], "")
+        self.assertEqual(self.claims(2)[6], "Saint")
+
+    def test_a_reading_is_heard_once_its_character_is_claimed(self):
+        """The night 2 Undertaker reading is in the board of morning 3,
+        not of morning 2."""
+        two = [r["type"] for r in self.got["b"][1]["infos"]]
+        three = [r["type"] for r in self.got["b"][2]["infos"]]
+        self.assertNotIn("Undertaker", two)
+        self.assertIn("Undertaker", three)
+
+    def test_other_rows_are_not_held_back(self):
+        """A public shot is no reading of a claimed character."""
+        three = [r["type"] for r in self.got["b"][2]["infos"]]
+        self.assertIn("SlayerShot", three)
+        self.assertIn("Empath", [r["type"] for r in self.got["b"][0]["infos"]])
+
+    def test_without_a_history_nothing_changes(self):
+        for k in (1, 2, 3):
+            with self.subTest(morning=k):
+                got = self.got["plain"][k - 1]
+                self.assertEqual([p["claim"] for p in got["players"]],
+                                 [p["claim"] for p in BOARD["players"]])
+        two = [r["type"] for r in self.got["plain"][1]["infos"]]
+        self.assertIn("Undertaker", two)
+
+    def test_the_seats_claim_now_is_the_last_one(self):
+        """The dropdown corrects the claim on the seat now; the history's
+        last entry follows it."""
+        fixed = json.loads(json.dumps(CHANGED))
+        fixed["players"][4]["claim"] = "Ravenkeeper"
+        got = node("""
+            import {boardAt} from "./js/review.mjs";
+            const b = JSON.parse(process.argv[1]);
+            console.log(JSON.stringify([boardAt(b, 2).players[4].claim,
+                                        boardAt(b, 3).players[4].claim]));
+        """, json.dumps(fixed))
+        self.assertEqual(got, ["Monk", "Ravenkeeper"])
+
+    def test_the_solver_reads_a_board_with_a_history(self):
+        import app
+        board = json.loads(json.dumps(CHANGED))
+        del board["script"]                       # Trouble Brewing
+        reply = app.run_solve(board)
+        self.assertNotIn("error", reply)
+        self.assertGreater(reply["valid"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
