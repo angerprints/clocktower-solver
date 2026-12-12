@@ -1083,6 +1083,7 @@ def handmade():
     yield from the_boffin()
     yield from the_boffin_2()
     yield from the_plague_doctor()
+    yield from executed_for_madness()
 
 
 def the_eighth_five():
@@ -1964,6 +1965,20 @@ PLAYED_GROUP_2 = (15, 65, 750, 1490)
 
 # Gate games where a Philosopher took one of group 1 and used it.
 PLAYED_GROUP_1 = (14, 805, 50)
+
+
+# Played Sects & Violets games where the Storyteller executed a player
+# for breaking the Cerenovus's madness (12.12.2026), each counted in a
+# second or less.
+PLAYED_MADNESS = (77, 82, 85)
+
+
+def executed_for_madness():
+    """The simulator plays the execution for madness since 12.12.2026
+    (claude/cerenovus-hinrichtung-lesarten.md)."""
+    for seed in PLAYED_MADNESS:
+        yield played(f"x-sv-executed-for-madness-{seed}", SV, seed,
+                     [7, 8, 9, 10, 11][seed % 5], 4)
 
 
 def generated(how_many=60):

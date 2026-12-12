@@ -8425,6 +8425,10 @@ def _who_nominated_the_executed(state, day):
     hanged = state.executed_on(day)
     if hanged is None:
         return None
+    # The Storyteller's execution for breaking madness: nobody nominated
+    # (claude/cerenovus-hinrichtung-lesarten.md, G Weg 1, 12.12.2026).
+    if (getattr(state, "madness_executions", None) or {}).get(day) == hanged:
+        return None
     for info in state.infos:
         if info.night != day:
             continue
