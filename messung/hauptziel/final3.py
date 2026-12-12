@@ -14,15 +14,20 @@ def living(r):
 rs = [json.loads(l) for l in open(sys.argv[1])]
 pred = collections.Counter(); act = collections.Counter(); n = collections.Counter()
 hit = tot = 0
+part = 0.0
 for r in rs:
     if r['alive'] != 3: continue
     al = living(r)
     if al is None: continue
     tot += 1; hit += r['rank'] == 1
+    # A tie in part (11.12.2026): half on top with two seats level.
+    dp = r['pcts'][r['demon']] if r['pcts'] else None
+    if dp is not None and not any(p > dp + 1e-9 for p in r['pcts']):
+        part += 1 / sum(abs(p - dp) <= 1e-9 for p in r['pcts'])
     for s in al:
         c = r['claims'].get(str(s), '(keine)')
         pred[c] += r['pcts'][s] / 100; act[c] += s == r['demon']; n[c] += 1
-print(f"Morgen mit 3 Lebenden: {tot}, Dämon vorn {hit} ({100*hit/max(tot,1):.0f} %)")
+print(f"Morgen mit 3 Lebenden: {tot}, Dämon vorn {hit} ({100*hit/max(tot,1):.0f} %), Gleichstand anteilig {part:.1f}")
 for c in sorted(n, key=lambda c: -n[c]):
     if n[c] < 15: continue
     print(f"  {c:14s} Sitze {n[c]:3d}  erwartet {pred[c]:5.1f}  Dämon {act[c]:3d}  Verhältnis {act[c]/max(pred[c],1e-9):.2f}")
