@@ -3187,7 +3187,8 @@ async function doSolve(){
       if(data.good_lies) $("#error").innerHTML = `<div class="caution"><b>Nothing fits unless a good player is lying.</b> `
         + `These figures let good players lie, most often an Outsider hiding behind a Townsfolk claim. `
         + `Check the claims if that seems unlikely.`
-        + ((data.diagnosis && data.diagnosis.culprits && data.diagnosis.culprits.length)
+        + ((data.diagnosis && data.diagnosis.bag) ? ` With everyone honest: ${esc(data.diagnosis.bag)}` : ``)
+        + ((data.diagnosis && !data.diagnosis.bag && data.diagnosis.culprits && data.diagnosis.culprits.length)
            ? ` Without any one of these entries, a world fits with everyone honest:`
              + `<ul style="margin:6px 0 0 18px">` + data.diagnosis.culprits.map(c=>`<li>${esc(c.label)}</li>`).join("") + `</ul>`
            : ``)
