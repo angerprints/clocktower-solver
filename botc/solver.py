@@ -5337,7 +5337,8 @@ def a_pukka_kills_what_it_poisoned(world, state, night):
         seats=chosen,
         capacity=1, must_fire=True, victim_impaired_at=night - 1,
         actor=seat if _could_be_stopped(world, state, seat, night) else None,
-        actor_kills_working=False, excuses=tuple(excuses))]
+        actor_kills_working=False, excuses=tuple(excuses),
+        victim_poisoned=True)]
     # A night late, or two. A drunk or poisoned Pukka does not attack and
     # its token stays where it is (the flowchart), and the poison rests
     # while it does (table ruling, 02.10.2026). So the one it poisoned on
@@ -5474,7 +5475,7 @@ def a_shabaloth_kills_twice(world, state, night):
         name="Demon", kind=death_causes.DEMON, demon=seat,
         seats=frozenset(range(state.n_players)), capacity=2, must_fire=True,
         actor=actor,
-        actor_kills_working=False)]
+        actor_kills_working=False, each_kill_owed=True)]
 
 
 @death_causes.cause_rule
