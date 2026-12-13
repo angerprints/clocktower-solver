@@ -4464,6 +4464,9 @@ function surelyGood(world, state, seat, phase) {
 function whoNominatedTheExecuted(state, day) {
   const hanged = state.executedOn(day);
   if (hanged === null) return null;
+  // The Storyteller's execution for breaking madness: nobody nominated
+  // (G Weg 1, 12.12.2026).
+  if ((state.madnessExecutions || {})[day] === hanged) return null;
   for (const info of state.infos) {
     if (info.night !== day) continue;
     if (info.type === "ExecutionNomination") return info.player;
