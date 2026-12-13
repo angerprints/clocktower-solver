@@ -28,6 +28,7 @@ Grandmother's grief and a Gambler's bad guess are stopped by one and not
 by the other.
 """
 
+import itertools
 from typing import NamedTuple
 
 DEMON = "demon"          # the Demon's own kill
@@ -100,6 +101,16 @@ class Cause(NamedTuple):
     # none. Nothing else has to fire tonight then — an Ojo the Pit-Hag
     # just made need not kill (Stelle 83, 01.11.2026).
     arbitrary: bool = False
+    # Every kill it does not make needs its own reason (the strict
+    # reading of quiet nights, 13.12.2026): a Shabaloth that killed one
+    # had its second kept off somebody else, and one that killed nobody
+    # needs a reason for each of the two, or to have been stopped itself.
+    # One shield used to cover both.
+    each_kill_owed: bool = False
+    # Its victim was poisoned by it since last night, so the victim's own
+    # ability keeps nobody alive: the Pukka's (13.12.2026). A Sailor, a
+    # Fool or a Soldier it poisoned dies.
+    victim_poisoned: bool = False
 
 
 CAUSE_RULES = []
@@ -379,6 +390,12 @@ def _account_for(world, state, night, causes, directly, followed,
                         continue
                     grown.append((c, imp | {s.needs for s in blocked},
                                   wk | {hit.needs}))
+                elif hit.seat in directly:
+                    # It died anyway, by a cause of its own: nothing is
+                    # asked of the ability that would have killed it too
+                    # (a Grandmother the Shabaloth took beside her
+                    # grandchild, 13.12.2026).
+                    grown.append((c, set(imp), set(wk)))
                 elif hit.seat in imp:
                     grown.append((c, imp, wk | {hit.needs}))
                 else:
@@ -447,6 +464,15 @@ def _account_for(world, state, night, causes, directly, followed,
                     if cause.actor in impaired:
                         continue
                     working = working | {cause.actor}
+                # Or one kill of two, and the other needs its reason.
+                if cause.each_kill_owed \
+                        and used[cause.name] < cause.capacity:
+                    gone = set(directly) | set(followed)
+                    for c2, wk2 in _the_kill_it_did_not_make(
+                            world, state, night, cause, impaired, gone):
+                        grown.append((cost * c2, set(impaired), working | wk2,
+                                      used, before))
+                    continue
                 grown.append((cost, impaired, working, used, before))
                 continue
             if any(seats is None and not demands
@@ -462,19 +488,10 @@ def _account_for(world, state, night, causes, directly, followed,
                 grown.append((cost * cause.actor_cost,
                               impaired | {cause.actor}, working,
                               used, before))
-            for target in sorted(cause.seats):
-                for shield in shields_on(world, state, night, target,
-                                         cause.kind, cause):
-                    if shield.bars_only:
-                        continue
-                    if shield.needs is not None and shield.needs in impaired:
-                        continue          # it was impaired, so it held nothing
-                    grown.append((
-                        cost * shield.cost, set(impaired),
-                        working | ({shield.needs} if shield.needs is not None
-                                   else set()),
-                        used, before,
-                    ))
+            for c2, wk2 in _kills_it_did_not_make(world, state, night, cause,
+                                                  impaired, cause.seats):
+                grown.append((cost * c2, set(impaired), working | wk2,
+                              used, before))
             # Or it was stopped on an earlier night, and tonight is only
             # where that shows.
             for seats, demands in cause.excuses:
@@ -485,23 +502,67 @@ def _account_for(world, state, night, causes, directly, followed,
                     grown.append((cost, set(impaired), working, used,
                                   earlier))
                     continue
-                for target in sorted(seats):
-                    for shield in shields_on(world, state, night, target,
-                                             cause.kind, cause):
-                        if shield.bars_only:
-                            continue
-                        if shield.needs is not None \
-                                and shield.needs in impaired:
-                            continue
-                        grown.append((
-                            cost * shield.cost, set(impaired),
-                            working | ({shield.needs}
-                                       if shield.needs is not None
-                                       else set()),
-                            used, earlier,
-                        ))
+                for c2, wk2 in _kills_it_did_not_make(world, state, night,
+                                                      cause, impaired, seats):
+                    grown.append((cost * c2, set(impaired), working | wk2,
+                                  used, earlier))
         settled = grown
         if not settled:
             return []
     return [(cost, impaired, working, before)
             for cost, impaired, working, _used, before in settled]
+
+
+def _held(world, state, night, cause, impaired, target):
+    """The shields on this seat that could have kept it alive from this
+    cause: not one that only bars, not one whose provider was impaired,
+    and not the victim's own ability where the cause poisoned it."""
+    out = []
+    for shield in shields_on(world, state, night, target, cause.kind, cause):
+        if shield.bars_only:
+            continue
+        if shield.needs is not None and shield.needs in impaired:
+            continue                      # it was impaired, so it held nothing
+        if cause.victim_poisoned and shield.needs == target:
+            continue                      # poisoned by the cause itself
+        out.append(shield)
+    return out
+
+
+def _needs(shield):
+    return {shield.needs} if shield.needs is not None else set()
+
+
+def _kills_it_did_not_make(world, state, night, cause, impaired, seats):
+    """A cause that had to fire and killed nobody: (cost, working) for each
+    way it was kept off. One shield is enough, except for a cause whose
+    every kill is owed: then two shields on two seats, or an Exorcist,
+    who stops the Demon choosing at all (13.12.2026)."""
+    pairs = [(t, s) for t in sorted(seats)
+             for s in _held(world, state, night, cause, impaired, t)]
+    if not cause.each_kill_owed or cause.capacity < 2:
+        return [(s.cost, _needs(s)) for _t, s in pairs]
+    out = [(s.cost, _needs(s)) for _t, s in pairs if s.by == "Exorcist"]
+    rest = [(t, s) for t, s in pairs if s.by != "Exorcist"]
+    for (t1, s1), (t2, s2) in itertools.combinations(rest, 2):
+        if t1 != t2:
+            out.append((s1.cost * s2.cost, _needs(s1) | _needs(s2)))
+    return out
+
+
+def _the_kill_it_did_not_make(world, state, night, cause, impaired, gone):
+    """One kill of two made: the other was kept off somebody still alive
+    (13.12.2026). Not by an Exorcist, who would have stopped both; and a
+    Goon chosen second makes the Demon drunk, so that kill fails."""
+    phase = f"N{night}"
+    out = []
+    for t in sorted(cause.seats):
+        if t in gone:
+            continue
+        if world.role_at(t, phase) == "Goon" \
+                and t in state.alive_set(phase) and t not in impaired:
+            out.append((1.0, {t}))
+        for s in _held(world, state, night, cause, impaired, t):
+            if s.by != "Exorcist":
+                out.append((s.cost, _needs(s)))
+    return out

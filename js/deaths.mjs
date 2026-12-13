@@ -35,6 +35,7 @@ export class Cause {
     victimImpairedAt = null, alsoImpaired = [], actor = null,
     actorCost = 1.0, actorKillsWorking = true, excuses = [],
     quietsDemon = false, demon = null, arbitrary = false,
+    eachKillOwed = false, victimPoisoned = false,
   } = {}) {
     this.name = name;
     this.kind = kind;
@@ -80,6 +81,12 @@ export class Cause {
     // Which Demon's kill this is, where two live (Hatter stage 2). See
     // deaths.py.
     this.demon = demon;
+    // Every kill it does not make needs its own reason, and its victim's
+    // own ability does not save one it poisoned: the strict reading of
+    // quiet nights, the Shabaloth's and the Pukka's (13.12.2026). See
+    // deaths.py.
+    this.eachKillOwed = eachKillOwed;
+    this.victimPoisoned = victimPoisoned;
   }
 }
 
@@ -313,6 +320,11 @@ function accountFor(world, state, night, causes, directly, followed, blame) {
                       impaired: new Set([...o.impaired,
                                          ...blocked.map(s => s.needs)]),
                       working: new Set([...o.working, hit.needs])});
+        } else if (directly.includes(hit.seat)) {
+          // It died anyway, by a cause of its own: nothing is asked of
+          // the ability that would have killed it too (13.12.2026).
+          grown.push({cost: o.cost, impaired: new Set(o.impaired),
+                      working: new Set(o.working)});
         } else if (o.impaired.has(hit.seat)) {
           grown.push({cost: o.cost, impaired: o.impaired,
                       working: new Set([...o.working, hit.needs])});
@@ -390,12 +402,23 @@ function accountFor(world, state, night, causes, directly, followed, blame) {
       if (acc.used[cause.name] > 0) {
         // It did the killing, so there is nothing to explain — except
         // that whoever did it was working.
+        let done = acc;
         if (cause.actor !== null && cause.actorKillsWorking) {
           if (acc.impaired.has(cause.actor)) continue;
-          grown.push({...acc, working: new Set([...acc.working, cause.actor])});
-        } else {
-          grown.push(acc);
+          done = {...acc, working: new Set([...acc.working, cause.actor])};
         }
+        // Or one kill of two, and the other needs its reason.
+        if (cause.eachKillOwed && acc.used[cause.name] < cause.capacity) {
+          const gone = new Set([...directly, ...followed]);
+          for (const [c2, wk2] of theKillItDidNotMake(world, state, night,
+                                                       cause, acc.impaired,
+                                                       gone))
+            grown.push({...done, cost: done.cost * c2,
+                        impaired: new Set(done.impaired),
+                        working: new Set([...done.working, ...wk2])});
+          continue;
+        }
+        grown.push(done);
         continue;
       }
       if (cause.excuses.some(([seats, demands]) =>
@@ -410,21 +433,11 @@ function accountFor(world, state, night, causes, directly, followed, blame) {
         grown.push({...acc, cost: acc.cost * cause.actorCost,
                     impaired: new Set([...acc.impaired, cause.actor])});
       }
-      for (const target of [...cause.seats].sort((a, b) => a - b)) {
-        for (const s of shieldsOn(world, state, night, target, cause.kind,
-                                  cause)) {
-          if (s.barsOnly) continue;
-          if (s.needs !== null && acc.impaired.has(s.needs)) continue;
-          grown.push({
-            cost: acc.cost * s.cost,
-            impaired: new Set(acc.impaired),
-            working: s.needs === null ? new Set(acc.working)
-                                      : new Set([...acc.working, s.needs]),
-            used: acc.used,
-            earlier: acc.earlier,
-          });
-        }
-      }
+      for (const [c2, wk2] of killsItDidNotMake(world, state, night, cause,
+                                                 acc.impaired, cause.seats))
+        grown.push({cost: acc.cost * c2, impaired: new Set(acc.impaired),
+                    working: new Set([...acc.working, ...wk2]),
+                    used: acc.used, earlier: acc.earlier});
       // Or it was stopped on an earlier night, and tonight is only where
       // that shows.
       for (const [seats, demands] of cause.excuses) {
@@ -439,21 +452,11 @@ function accountFor(world, state, night, causes, directly, followed, blame) {
                       working: new Set(acc.working), used: acc.used, earlier});
           continue;
         }
-        for (const target of [...seats].sort((a, b) => a - b)) {
-          for (const s of shieldsOn(world, state, night, target, cause.kind,
-                                    cause)) {
-            if (s.barsOnly) continue;
-            if (s.needs !== null && acc.impaired.has(s.needs)) continue;
-            grown.push({
-              cost: acc.cost * s.cost,
-              impaired: new Set(acc.impaired),
-              working: s.needs === null ? new Set(acc.working)
-                                        : new Set([...acc.working, s.needs]),
-              used: acc.used,
-              earlier,
-            });
-          }
-        }
+        for (const [c2, wk2] of killsItDidNotMake(world, state, night,
+                                                   cause, acc.impaired, seats))
+          grown.push({cost: acc.cost * c2, impaired: new Set(acc.impaired),
+                      working: new Set([...acc.working, ...wk2]),
+                      used: acc.used, earlier});
       }
     }
     settled = grown;
@@ -462,4 +465,51 @@ function accountFor(world, state, night, causes, directly, followed, blame) {
 
   return settled.map(({cost, impaired, working, earlier}) =>
     ({cost, impaired, working, earlier}));
+}
+
+/** The shields on this seat that could have kept it alive from this
+ * cause. See `_held` in deaths.py. */
+function held(world, state, night, cause, impaired, target) {
+  return shieldsOn(world, state, night, target, cause.kind, cause)
+    .filter(s => !s.barsOnly
+                 && !(s.needs !== null && impaired.has(s.needs))
+                 && !(cause.victimPoisoned && s.needs === target));
+}
+
+const needsOf = s => (s.needs === null ? [] : [s.needs]);
+
+/** A cause that had to fire and killed nobody: [cost, working] for each
+ * way it was kept off. See `_kills_it_did_not_make` in deaths.py. */
+function killsItDidNotMake(world, state, night, cause, impaired, seats) {
+  const pairs = [];
+  for (const t of [...seats].sort((a, b) => a - b))
+    for (const s of held(world, state, night, cause, impaired, t))
+      pairs.push([t, s]);
+  if (!cause.eachKillOwed || cause.capacity < 2)
+    return pairs.map(([, s]) => [s.cost, needsOf(s)]);
+  const out = pairs.filter(([, s]) => s.by === "Exorcist")
+                   .map(([, s]) => [s.cost, needsOf(s)]);
+  const rest = pairs.filter(([, s]) => s.by !== "Exorcist");
+  for (let i = 0; i < rest.length; i++)
+    for (let j = i + 1; j < rest.length; j++)
+      if (rest[i][0] !== rest[j][0])
+        out.push([rest[i][1].cost * rest[j][1].cost,
+                  [...needsOf(rest[i][1]), ...needsOf(rest[j][1])]]);
+  return out;
+}
+
+/** One kill of two made: the other was kept off somebody still alive.
+ * See `_the_kill_it_did_not_make` in deaths.py. */
+function theKillItDidNotMake(world, state, night, cause, impaired, gone) {
+  const phase = `N${night}`;
+  const out = [];
+  for (const t of [...cause.seats].sort((a, b) => a - b)) {
+    if (gone.has(t)) continue;
+    if (world.roleAt(t, phase) === "Goon" && state.aliveSet(phase).has(t)
+        && !impaired.has(t))
+      out.push([1.0, [t]]);
+    for (const s of held(world, state, night, cause, impaired, t))
+      if (s.by !== "Exorcist") out.push([s.cost, needsOf(s)]);
+  }
+  return out;
 }

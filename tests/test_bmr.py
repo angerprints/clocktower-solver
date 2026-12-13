@@ -2368,11 +2368,17 @@ class ADemonStoppedAtItsSource(SolverTest):
 
     def test_a_kill_still_says_nothing_about_the_demon(self):
         """The same price with a Goon to be drunk by and without one."""
-        for demon in ("Shabaloth", "Zombuul"):
-            with self.subTest(demon=demon):
-                self.assertEqual(self.cost(demon, deaths={0: "N2"}),
-                                 self.cost(demon, outsider="Tinker",
-                                           deaths={0: "N2"}))
+        self.assertEqual(self.cost("Zombuul", deaths={0: "N2"}),
+                         self.cost("Zombuul", outsider="Tinker",
+                                   deaths={0: "N2"}))
+
+    def test_a_shabaloth_that_killed_one_owes_the_other(self):
+        """The strict reading (13.12.2026): its second kill needs a reason
+        of its own. The Goon chosen second is one — it makes the Shabaloth
+        drunk from then on; with a Tinker there is none."""
+        self.assertEqual(self.cost("Shabaloth", deaths={0: "N2"}), 1.0)
+        self.assertIsNone(self.cost("Shabaloth", outsider="Tinker",
+                                    deaths={0: "N2"}))
 
     def test_a_po_owes_nothing_for_a_quiet_night_as_before(self):
         self.assertEqual(

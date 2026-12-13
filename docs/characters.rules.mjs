@@ -901,7 +901,8 @@ causeRule(function aPukkaKillsWhatItPoisoned(world, state, night) {
                           victimImpairedAt: night - 1,
                           actor: couldBeStopped(world, state, seat, night)
                             ? seat : null,
-                          actorKillsWorking: false, excuses})];
+                          actorKillsWorking: false, excuses,
+                          victimPoisoned: true})];
   // A night late, or two. A drunk or poisoned Pukka does not attack and
   // its token stays where it is (the flowchart), and the poison rests
   // while it does (table ruling, 02.10.2026). So the one it poisoned on
@@ -992,7 +993,7 @@ causeRule(function aShabalothKillsTwice(world, state, night) {
   return [new Cause("Demon", DEMON, allSeats(state),
                     {demon: seat, capacity: 2, mustFire: true,
                      actor,
-                     actorKillsWorking: false})];
+                     actorKillsWorking: false, eachKillOwed: true})];
 });
 
 /** It may choose nobody — and then it takes three the next night.

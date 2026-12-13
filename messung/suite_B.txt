@@ -68,4 +68,5 @@ test_tasche
 test_schweigen
 test_bluff
 test_final3
+test_stille_streng
 test_cerenovus_hinrichtung
