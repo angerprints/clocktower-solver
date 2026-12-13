@@ -104,11 +104,15 @@ class TheDiagnosisAgrees(SolverTest):
 
     def test_the_boards_really_do_fit_nothing(self):
         """Otherwise there is no diagnosis to compare and the whole file
-        passes on empty."""
+        passes on empty. Since Stelle 93 (12.12.2026) a board that only
+        fits with a good player lying is asked again that way; it keeps
+        the diagnosis of the honest board."""
         for name, got in self.py.items():
             with self.subTest(board=name):
-                self.assertEqual(got["valid"], 0)
+                if got["valid"]:
+                    self.assertTrue(got.get("good_lies"))
                 self.assertIn("diagnosis", got)
+                self.assertIn("diagnosis", self.js["solved"][name])
 
     def test_the_same_entries_are_named(self):
         for name in BOARDS:

@@ -47784,14 +47784,14 @@
     "game_over": true
    },
    "expect": {
-    "valid": 0,
+    "valid": 4,
     "sampled": false,
     "rows": [
      {
       "evil_pct": 0.0,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 83.3333
      },
      {
       "evil_pct": 0.0,
@@ -47803,7 +47803,13 @@
       "evil_pct": 0.0,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 16.6667
+     },
+     {
+      "evil_pct": 74.4602,
+      "demon_pct": 74.4602,
+      "drunk_pct": 0.0,
+      "lying_pct": 74.4602
      },
      {
       "evil_pct": 0.0,
@@ -47812,24 +47818,30 @@
       "lying_pct": 0.0
      },
      {
-      "evil_pct": 0.0,
+      "evil_pct": 100.0,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 100.0
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 25.5398,
+      "demon_pct": 25.5398,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 25.5398
      }
     ],
+    "blame": {
+     "2": {
+      "0": {
+       "Demon": 1.0
+      }
+     },
+     "3": {
+      "2": {
+       "Demon": 1.0
+      }
+     }
+    },
     "diagnosis": {
      "culprits": [
       {
@@ -135643,62 +135655,62 @@
     }
    },
    "expect": {
-    "valid": 0,
+    "valid": 101136,
     "sampled": false,
     "rows": [
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 15.9401,
+      "demon_pct": 8.763,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 71.7982
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 33.1299,
+      "demon_pct": 18.3209,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 55.1132
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 20.1837,
+      "demon_pct": 11.0776,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 68.4285
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 33.1299,
+      "demon_pct": 18.3209,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 55.1132
      },
      {
-      "evil_pct": 0.0,
+      "evil_pct": 18.3209,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 44.0431
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 27.2315,
+      "demon_pct": 14.914,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 68.7306
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 20.1837,
+      "demon_pct": 11.0776,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 68.4285
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 15.9401,
+      "demon_pct": 8.763,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 71.7982
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 15.9401,
+      "demon_pct": 8.763,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 71.7982
      }
     ],
     "diagnosis": {
@@ -138246,224 +138258,6 @@
    }
   },
   {
-   "name": "random-16",
-   "payload": {
-    "n_players": 12,
-    "players": [
-     {
-      "name": "",
-      "claim": "Juggler",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Virgin",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Politician",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Golem",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Virgin",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Innkeeper",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Innkeeper",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Virgin",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Preacher",
-      "events": [
-       "X2"
-      ],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Fool",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Shugenja",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Politician",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     }
-    ],
-    "infos": [],
-    "script": {
-     "name": "Random 16",
-     "characters": [
-      "knight",
-      "cultleader",
-      "farmer",
-      "soldier",
-      "fool",
-      "preacher",
-      "shugenja",
-      "virgin",
-      "artist",
-      "sailor",
-      "innkeeper",
-      "huntsman",
-      "juggler",
-      "zealot",
-      "politician",
-      "damsel",
-      "golem",
-      "devilsadvocate",
-      "xaan",
-      "pithag",
-      "witch",
-      "fanggu",
-      "vortox"
-     ]
-    }
-   },
-   "expect": {
-    "valid": 0,
-    "sampled": false,
-    "rows": [
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     }
-    ],
-    "diagnosis": {
-     "culprits": [],
-     "complete": true,
-     "unsupported": []
-    }
-   }
-  },
-  {
    "name": "random-17",
    "payload": {
     "n_players": 10,
@@ -139039,224 +138833,6 @@
    }
   },
   {
-   "name": "random-21",
-   "payload": {
-    "n_players": 12,
-    "players": [
-     {
-      "name": "",
-      "claim": "BountyHunter",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Magician",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "BountyHunter",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Choirboy",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Savant",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Slayer",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Politician",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Acrobat",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Butler",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Slayer",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Courtier",
-      "events": [],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     },
-     {
-      "name": "",
-      "claim": "Butler",
-      "events": [
-       "D2"
-      ],
-      "certainty": "",
-      "read": 0,
-      "wake": ""
-     }
-    ],
-    "infos": [],
-    "script": {
-     "name": "Random 21",
-     "characters": [
-      "acrobat",
-      "philosopher",
-      "general",
-      "slayer",
-      "flowergirl",
-      "huntsman",
-      "courtier",
-      "savant",
-      "bountyhunter",
-      "magician",
-      "choirboy",
-      "librarian",
-      "fool",
-      "damsel",
-      "politician",
-      "klutz",
-      "butler",
-      "cerenovus",
-      "harpy",
-      "godfather",
-      "xaan",
-      "vigormortis",
-      "imp"
-     ]
-    }
-   },
-   "expect": {
-    "valid": 0,
-    "sampled": false,
-    "rows": [
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     }
-    ],
-    "diagnosis": {
-     "culprits": [],
-     "complete": true,
-     "unsupported": []
-    }
-   }
-  },
-  {
    "name": "random-22",
    "payload": {
     "n_players": 6,
@@ -139620,46 +139196,58 @@
     }
    },
    "expect": {
-    "valid": 0,
+    "valid": 868,
     "sampled": false,
     "rows": [
      {
-      "evil_pct": 0.0,
+      "evil_pct": 3.1243,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 65.5564
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 49.8118,
+      "demon_pct": 25.0271,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 65.7087
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 44.6184,
+      "demon_pct": 23.0131,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 100.0
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 52.5864,
+      "demon_pct": 26.9327,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 71.3913
      },
      {
-      "evil_pct": 0.0,
+      "evil_pct": 3.1243,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 65.5564
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 49.8118,
+      "demon_pct": 25.0271,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 65.7087
      }
     ],
+    "blame": {
+     "3": {
+      "0": {
+       "Demon": 0.5,
+       "Tinker": 0.5
+      },
+      "4": {
+       "Tinker": 0.5,
+       "Demon": 0.5
+      }
+     }
+    },
     "diagnosis": {
      "culprits": [
       {
@@ -139810,14 +139398,20 @@
     }
    },
    "expect": {
-    "valid": 0,
+    "valid": 164160,
     "sampled": false,
     "rows": [
      {
-      "evil_pct": 0.0,
+      "evil_pct": 26.3616,
+      "demon_pct": 8.7872,
+      "drunk_pct": 0.0,
+      "lying_pct": 55.8581
+     },
+     {
+      "evil_pct": 14.6453,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 44.1419
      },
      {
       "evil_pct": 0.0,
@@ -139826,58 +139420,52 @@
       "lying_pct": 0.0
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 32.1825,
+      "demon_pct": 11.3455,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 66.6667
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 38.8893,
+      "demon_pct": 13.6851,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 73.0818
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 24.1369,
+      "demon_pct": 8.5091,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 50.0
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 32.1825,
+      "demon_pct": 11.3455,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 66.6667
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 24.1369,
+      "demon_pct": 8.5091,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 50.0
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 32.1825,
+      "demon_pct": 11.3455,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 66.6667
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 36.3932,
+      "demon_pct": 12.788,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 66.8414
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 38.8893,
+      "demon_pct": 13.6851,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
-     },
-     {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
-      "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 73.0818
      },
      {
       "evil_pct": 0.0,
@@ -142490,62 +142078,62 @@
     ]
    },
    "expect": {
-    "valid": 0,
+    "valid": 5760,
     "sampled": false,
     "rows": [
      {
       "evil_pct": 0.0,
       "demon_pct": 0.0,
-      "drunk_pct": 0.0,
+      "drunk_pct": 100.0,
       "lying_pct": 0.0
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 43.043,
+      "demon_pct": 17.3548,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 75.0
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 39.8064,
+      "demon_pct": 11.5699,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 66.6667
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 30.5807,
+      "demon_pct": 15.2904,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 56.3133
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 39.8064,
+      "demon_pct": 11.5699,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 66.6667
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 30.5807,
+      "demon_pct": 15.2904,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 56.3133
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 38.1882,
+      "demon_pct": 8.6774,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 50.0
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 39.8064,
+      "demon_pct": 11.5699,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 66.6667
      },
      {
-      "evil_pct": 0.0,
-      "demon_pct": 0.0,
+      "evil_pct": 38.1882,
+      "demon_pct": 8.6774,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 50.0
      }
     ],
     "diagnosis": {

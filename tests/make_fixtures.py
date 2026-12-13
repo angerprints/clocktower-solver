@@ -1981,6 +1981,9 @@ def executed_for_madness():
                      [7, 8, 9, 10, 11][seed % 5], 4)
 
 
+TOO_BIG_WITH_GOOD_LIES = (16, 21)
+
+
 def generated(how_many=60):
     """Random boards, so the corpus covers combinations nobody chose."""
     sys.path.insert(0, str(HERE))
@@ -2002,6 +2005,11 @@ def generated(how_many=60):
         payload = {}
         if rng.random() < 0.3:
             payload["quiet_nights"] = [rng.choice((2, 3))]
+        # Stelle 93 (12.12.2026): a board where nothing fits honestly is
+        # asked again with good lies allowed, and these two then have too
+        # many worlds to count; the corpus holds no sampled board.
+        if i in TOO_BIG_WITH_GOOD_LIES:
+            continue
         yield board(f"random-{i:02d}", script, claims,
                     players_override=events, **payload)
 
