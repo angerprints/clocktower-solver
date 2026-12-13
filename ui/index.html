@@ -581,6 +581,15 @@ footer{padding:0 18px 40px}
           became this mid-game</button>
         <span class="hint" style="font-size:11.5px;margin-left:6px">files a ledger row</span>
       </div>
+      <!-- Stelle 9 (12.12.2026): a claim that changed in the open. The
+           dropdown stays a correction; this says the seat said something
+           else from today on, which only the look back reads. -->
+      <div id="claims-wrap" style="margin:-2px 0 8px">
+        <button class="ghost" id="f-claim-changed" style="font-size:12.5px;padding:3px 8px">
+          changed claim today</button>
+        <span class="hint" style="font-size:11.5px;margin-left:6px">for looking back</span>
+        <div class="hint" id="claims-line" style="font-size:12px;margin-top:4px"></div>
+      </div>
       <label class="field" style="margin-bottom:6px"><span>What they said about waking</span><select id="f-wake"></select></label>
       <div class="hint" id="wake-note"></div>
       <div class="lookup" id="wake-look"></div>
@@ -1234,6 +1243,36 @@ function boot(){
     // exists — a second later it is gone.
     if(p.claim && p.claim !== e.target.value) p.wasClaim = p.claim;
     p.claim = e.target.value; touch(); draw(); save();
+  };
+
+  // Records that the seat said something else from today on (Stelle 9,
+  // B Weg 1). The old claim is the last one in the history, or else the
+  // value remembered when the dropdown last moved, from day 1.
+  $("#f-claim-changed").onclick = () => {
+    const p = S.players[selected];
+    if(!p) return;
+    const day = currentNight();
+    if(day <= 1){
+      alert("On the first day the claim above is all there is.");
+      return;
+    }
+    const history = Array.isArray(p.claims) ? p.claims.map(c=>({...c})) : [];
+    const last = history[history.length-1];
+    if(last && +last.day === day){
+      // Changed again today: still today's claim.
+      last.claim = p.claim||"";
+    } else {
+      const was = p.wasClaim || "";
+      if(was === (p.claim||"")){
+        alert("Change the claimed role first, then record that the claim changed.");
+        return;
+      }
+      if(!history.length) history.push({day:1, claim:was});
+      else last.claim = was;
+      history.push({day, claim:p.claim||""});
+    }
+    p.claims = history;
+    touch(); draw(); save();
   };
 
   // Records that the token changed hands. Takes the night from the last
@@ -2213,6 +2252,24 @@ function baseRate(){
   return 100 * (row[2] + row[3]) / n;
 }
 
+// The claims a seat made over the game, oldest first (Stelle 9).
+function drawClaims(p){
+  const line=$("#claims-line");
+  if(!line) return;
+  const history=Array.isArray(p.claims)?p.claims:[];
+  if(!history.length){ line.innerHTML=""; return; }
+  const shown = history.map((c,i) => i === history.length-1
+                             ? {...c, claim:p.claim||""} : c);
+  line.innerHTML = "Claimed: " + shown.map(c =>
+      `${c.claim ? esc(label(c.claim)) : "nothing"} (day ${+c.day||1})`).join(" → ")
+    + ` <a href="#" id="f-claims-clear" style="color:var(--crimson);text-decoration:none" title="Forget the history; the claim above stays">×</a>`;
+  $("#f-claims-clear").onclick = e => {
+    e.preventDefault();
+    delete S.players[selected].claims;
+    touch(); draw(); save();
+  };
+}
+
 function drawInspector(){
   const form=$("#insp-form"), read=$("#insp-read");
   // Only where the script holds something that hands a token on. On a
@@ -2244,6 +2301,7 @@ function drawInspector(){
     cs.appendChild(grp);
   });
   cs.value=p.claim||"";
+  drawClaims(p);
 
   const ws=$("#f-wake"); ws.innerHTML="";
   ws.appendChild(opt("","Nothing said"));
