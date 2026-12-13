@@ -107,15 +107,19 @@ class Validation(SolverTest):
         for row in r["rows"]:
             self.assertEqual(row["margin"], 0.0, "an exact figure has no margin")
 
-    def test_a_hopeless_table_returns_zero_rather_than_failing(self):
+    def test_a_hopeless_table_is_asked_again_with_good_lies(self):
         """Twelve seats need two Outsiders, and only the Drunk can hide
-        behind a Townsfolk claim. So all-Townsfolk cannot be a game."""
+        behind a Townsfolk claim. So all-Townsfolk cannot be an honest
+        game. It used to come back as zero worlds; since Stelle 93
+        (12.12.2026) the solver asks again with good players allowed to
+        lie, and says so, rather than leaving nothing to go on."""
         only_townsfolk = ["Washerwoman", "Librarian", "Investigator", "Chef",
                           "Empath", "FortuneTeller", "Undertaker", "Monk",
                           "Ravenkeeper", "Virgin", "Slayer", "Soldier"]
         r = solve(12, claims=only_townsfolk)
         self.assertNotIn("error", r)
-        self.assertEqual(r["valid"], 0)
+        self.assertTrue(r.get("good_lies"))
+        self.assertGreater(r["valid"], 0)
 
     def test_one_character_wakes_once_a_night(self):
         r = solve(9, infos=[

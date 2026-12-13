@@ -124,7 +124,9 @@ class WhenNothingFits(SolverTest):
                                "infos": [{"type": "VirginNomination", "night": 1,
                                           "player": 9, "nominator": 2,
                                           "triggered": True}]})
+        # No good player's lie fixes this one either, so still nothing.
         self.assertEqual(reply["valid"], 0)
+        self.assertNotIn("good_lies", reply)
         self.assertIn("diagnosis", reply)
         self.assertTrue(reply["diagnosis"]["culprits"])
 
@@ -170,14 +172,16 @@ class RaisingTheAtheist(SolverTest):
         app.SCRIPT = plus("Atheist")
         reply = app.run_solve({"n_players": 12, "players": self.contradictory(),
                                "infos": []})
-        self.assertEqual(reply["valid"], 0)
+        # Since Stelle 93 asked again with good lies, the diagnosis kept.
+        self.assertTrue(reply.get("good_lies"))
         named = [u["name"] for u in reply["diagnosis"].get("unsupported", [])]
         self.assertEqual(named, ["Atheist"])
 
     def test_it_is_not_raised_on_a_script_without_one(self):
         reply = app.run_solve({"n_players": 12, "players": self.contradictory(),
                                "infos": []})
-        self.assertEqual(reply["valid"], 0)
+        # Since Stelle 93 asked again with good lies, the diagnosis kept.
+        self.assertTrue(reply.get("good_lies"))
         self.assertEqual(reply["diagnosis"].get("unsupported", []), [])
 
     def test_it_is_not_raised_when_one_entry_explains_everything(self):
@@ -244,6 +248,7 @@ class WhenTheClaimsCannotFillTheBag(SolverTest):
         seats = [{"name": "", "claim": c, "death": "", "certainty": "",
                   "read": 0, "wake": ""} for c in self.TWELVE_TOWNSFOLK]
         reply = app.run_solve({"n_players": 12, "players": seats, "infos": []})
-        self.assertEqual(reply["valid"], 0)
+        # Since Stelle 93 asked again with good lies, the diagnosis kept.
+        self.assertTrue(reply.get("good_lies"))
         self.assertIn("bag", reply["diagnosis"])
         self.assertEqual(reply["diagnosis"]["culprits"], [])
