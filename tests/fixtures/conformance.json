@@ -134642,6 +134642,909 @@
    }
   },
   {
+   "name": "x-sv-executed-for-madness-77",
+   "payload": {
+    "n_players": 9,
+    "players": [
+     {
+      "name": "",
+      "claim": "Artist",
+      "events": [
+       "X3"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [],
+      "nominated": [
+       3
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Clockmaker",
+      "events": [],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [],
+      "nominated": [
+       1,
+       2
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Juggler",
+      "events": [],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "Philosopher",
+      "events": [
+       "X2"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       2
+      ],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "Sage",
+      "events": [
+       "N2"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "TownCrier",
+      "events": [
+       "M1"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       1
+      ],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "Oracle",
+      "events": [
+       "N4"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "TownCrier",
+      "events": [],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       2,
+       3
+      ],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "Sweetheart",
+      "events": [
+       "N3"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       1
+      ],
+      "nominated": []
+     }
+    ],
+    "infos": [
+     {
+      "type": "PhilosopherChoice",
+      "night": 1,
+      "player": 3,
+      "role": "Juggler"
+     },
+     {
+      "type": "ClockmakerInfo",
+      "night": 1,
+      "player": 1,
+      "count": 4
+     },
+     {
+      "type": "ArtistInfo",
+      "night": 1,
+      "player": 0,
+      "question": "is seat 3 evil?",
+      "answer": false
+     },
+     {
+      "type": "CerenovusMadness",
+      "night": 1,
+      "player": 5,
+      "role": "Barber"
+     },
+     {
+      "type": "SageInfo",
+      "night": 2,
+      "player": 4,
+      "a": 7,
+      "b": 8
+     },
+     {
+      "type": "OracleInfo",
+      "night": 2,
+      "player": 6,
+      "count": 2
+     },
+     {
+      "type": "JugglerInfo",
+      "night": 2,
+      "player": 3,
+      "guesses": [
+       {
+        "player": 8,
+        "role": "TownCrier"
+       },
+       {
+        "player": 6,
+        "role": "Clockmaker"
+       },
+       {
+        "player": 5,
+        "role": "Sage"
+       }
+      ],
+      "count": 0
+     },
+     {
+      "type": "OracleInfo",
+      "night": 3,
+      "player": 6,
+      "count": 8
+     }
+    ],
+    "script": {
+     "name": "Sects & Violets",
+     "characters": [
+      "clockmaker",
+      "dreamer",
+      "snakecharmer",
+      "mathematician",
+      "flowergirl",
+      "towncrier",
+      "oracle",
+      "savant",
+      "seamstress",
+      "philosopher",
+      "artist",
+      "juggler",
+      "sage",
+      "mutant",
+      "sweetheart",
+      "barber",
+      "klutz",
+      "eviltwin",
+      "witch",
+      "cerenovus",
+      "pithag",
+      "fanggu",
+      "vigormortis",
+      "nodashii",
+      "vortox"
+     ]
+    },
+    "quiet_nights": [],
+    "days_done": [
+     1,
+     2,
+     3
+    ],
+    "game_over": false
+   },
+   "expect": {
+    "valid": 38,
+    "sampled": false,
+    "rows": [
+     {
+      "evil_pct": 18.3299,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 25.7512
+     },
+     {
+      "evil_pct": 11.5204,
+      "demon_pct": 5.8048,
+      "drunk_pct": 0.0,
+      "lying_pct": 14.1192
+     },
+     {
+      "evil_pct": 50.4256,
+      "demon_pct": 25.6753,
+      "drunk_pct": 0.0,
+      "lying_pct": 58.0804
+     },
+     {
+      "evil_pct": 45.1215,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 56.2066
+     },
+     {
+      "evil_pct": 0.0765,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 2.5643
+     },
+     {
+      "evil_pct": 5.3105,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 60.1695
+     },
+     {
+      "evil_pct": 0.0258,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 0.5234
+     },
+     {
+      "evil_pct": 69.1896,
+      "demon_pct": 68.5199,
+      "drunk_pct": 0.0,
+      "lying_pct": 82.5855
+     },
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 0.0
+     }
+    ],
+    "blame": {
+     "2": {
+      "4": {
+       "Demon": 1.0
+      }
+     },
+     "4": {
+      "6": {
+       "Demon": 1.0
+      }
+     },
+     "3": {
+      "8": {
+       "Demon": 1.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "x-sv-executed-for-madness-82",
+   "payload": {
+    "n_players": 9,
+    "players": [
+     {
+      "name": "",
+      "claim": "Oracle",
+      "events": [
+       "X3"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       1
+      ],
+      "nominated": [
+       2
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Dreamer",
+      "events": [
+       "X2"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       2
+      ],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "Klutz",
+      "events": [],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       1,
+       2
+      ],
+      "nominated": [
+       3
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Philosopher",
+      "events": [],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       1,
+       2
+      ],
+      "nominated": [
+       2
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Sweetheart",
+      "events": [
+       "N2"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "Sweetheart",
+      "events": [
+       "N4"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       1,
+       2,
+       3
+      ],
+      "nominated": [
+       1
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Savant",
+      "events": [
+       "M1"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "TownCrier",
+      "events": [
+       "N3"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       2
+      ],
+      "nominated": [
+       2
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Barber",
+      "events": [],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       2,
+       3
+      ],
+      "nominated": []
+     }
+    ],
+    "infos": [
+     {
+      "type": "PhilosopherChoice",
+      "night": 1,
+      "player": 3,
+      "role": "SnakeCharmer"
+     },
+     {
+      "type": "DreamerInfo",
+      "night": 1,
+      "player": 1,
+      "target": 8,
+      "good_role": "TownCrier",
+      "evil_role": "Vigormortis"
+     },
+     {
+      "type": "SeamstressInfo",
+      "night": 1,
+      "player": 5,
+      "a": 0,
+      "b": 1,
+      "same": true
+     },
+     {
+      "type": "CerenovusMadness",
+      "night": 1,
+      "player": 6,
+      "role": "Philosopher"
+     },
+     {
+      "type": "SavantInfo",
+      "night": 1,
+      "player": 6,
+      "first": "not_in_play {'kind': 'not_in_play', 'role': 'Sage'}",
+      "second": "is {'kind': 'is', 'seat': 7, 'role': 'Savant'}",
+      "first_says": {
+       "kind": "not_in_play",
+       "role": "Sage"
+      },
+      "second_says": {
+       "kind": "is",
+       "seat": 7,
+       "role": "Savant"
+      }
+     },
+     {
+      "type": "SnakeCharmerChoice",
+      "night": 2,
+      "player": 3,
+      "target": 2,
+      "swapped": false
+     },
+     {
+      "type": "DreamerInfo",
+      "night": 2,
+      "player": 1,
+      "target": 0,
+      "good_role": "Oracle",
+      "evil_role": "FangGu"
+     },
+     {
+      "type": "TownCrierInfo",
+      "night": 2,
+      "player": 7,
+      "nominated": false
+     },
+     {
+      "type": "OracleInfo",
+      "night": 2,
+      "player": 0,
+      "count": 0
+     },
+     {
+      "type": "SnakeCharmerChoice",
+      "night": 3,
+      "player": 3,
+      "target": 5,
+      "swapped": false
+     },
+     {
+      "type": "OracleInfo",
+      "night": 3,
+      "player": 0,
+      "count": 0
+     },
+     {
+      "type": "SnakeCharmerChoice",
+      "night": 4,
+      "player": 3,
+      "target": 2,
+      "swapped": false
+     }
+    ],
+    "script": {
+     "name": "Sects & Violets",
+     "characters": [
+      "clockmaker",
+      "dreamer",
+      "snakecharmer",
+      "mathematician",
+      "flowergirl",
+      "towncrier",
+      "oracle",
+      "savant",
+      "seamstress",
+      "philosopher",
+      "artist",
+      "juggler",
+      "sage",
+      "mutant",
+      "sweetheart",
+      "barber",
+      "klutz",
+      "eviltwin",
+      "witch",
+      "cerenovus",
+      "pithag",
+      "fanggu",
+      "vigormortis",
+      "nodashii",
+      "vortox"
+     ]
+    },
+    "quiet_nights": [],
+    "days_done": [
+     1,
+     2,
+     3
+    ],
+    "game_over": false
+   },
+   "expect": {
+    "valid": 4,
+    "sampled": false,
+    "rows": [
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 0.0
+     },
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 53.1396
+     },
+     {
+      "evil_pct": 82.2868,
+      "demon_pct": 64.5736,
+      "drunk_pct": 0.0,
+      "lying_pct": 64.5736
+     },
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 0.0
+     },
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 0.0
+     },
+     {
+      "evil_pct": 100.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 100.0
+     },
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 0.0
+     },
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 0.0
+     },
+     {
+      "evil_pct": 53.1396,
+      "demon_pct": 35.4264,
+      "drunk_pct": 0.0,
+      "lying_pct": 35.4264
+     }
+    ],
+    "blame": {
+     "2": {
+      "4": {
+       "Demon": 1.0
+      }
+     },
+     "4": {
+      "5": {
+       "Demon": 1.0
+      }
+     },
+     "3": {
+      "7": {
+       "Demon": 1.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "x-sv-executed-for-madness-85",
+   "payload": {
+    "n_players": 7,
+    "players": [
+     {
+      "name": "",
+      "claim": "SnakeCharmer",
+      "events": [
+       "M2"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       2
+      ],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "Artist",
+      "events": [
+       "N2"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       1
+      ],
+      "nominated": [
+       1
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Clockmaker",
+      "events": [
+       "X3"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       3
+      ],
+      "nominated": [
+       2,
+       3
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Sweetheart",
+      "events": [],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       1,
+       3
+      ],
+      "nominated": [
+       3
+      ]
+     },
+     {
+      "name": "",
+      "claim": "Seamstress",
+      "events": [
+       "X1"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "SnakeCharmer",
+      "events": [
+       "N3"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       2
+      ],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "Juggler",
+      "events": [],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
+      "voted": [
+       3
+      ],
+      "nominated": []
+     }
+    ],
+    "infos": [
+     {
+      "type": "SnakeCharmerChoice",
+      "night": 1,
+      "player": 5,
+      "target": 4,
+      "swapped": false
+     },
+     {
+      "type": "ClockmakerInfo",
+      "night": 1,
+      "player": 2,
+      "count": 1
+     },
+     {
+      "type": "SeamstressInfo",
+      "night": 1,
+      "player": 4,
+      "a": 3,
+      "b": 6,
+      "same": false
+     },
+     {
+      "type": "ArtistInfo",
+      "night": 1,
+      "player": 1,
+      "question": "is seat 5 evil?",
+      "answer": false
+     },
+     {
+      "type": "SnakeCharmerChoice",
+      "night": 2,
+      "player": 5,
+      "target": 0,
+      "swapped": true
+     },
+     {
+      "type": "CerenovusMadness",
+      "night": 2,
+      "player": 0,
+      "role": "Seamstress"
+     },
+     {
+      "type": "CerenovusMadness",
+      "night": 3,
+      "player": 0,
+      "role": "TownCrier"
+     }
+    ],
+    "script": {
+     "name": "Sects & Violets",
+     "characters": [
+      "clockmaker",
+      "dreamer",
+      "snakecharmer",
+      "mathematician",
+      "flowergirl",
+      "towncrier",
+      "oracle",
+      "savant",
+      "seamstress",
+      "philosopher",
+      "artist",
+      "juggler",
+      "sage",
+      "mutant",
+      "sweetheart",
+      "barber",
+      "klutz",
+      "eviltwin",
+      "witch",
+      "cerenovus",
+      "pithag",
+      "fanggu",
+      "vigormortis",
+      "nodashii",
+      "vortox"
+     ]
+    },
+    "quiet_nights": [],
+    "days_done": [
+     1,
+     2
+    ],
+    "game_over": true
+   },
+   "expect": {
+    "valid": 9,
+    "sampled": false,
+    "rows": [
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 40.0593
+     },
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 0.0
+     },
+     {
+      "evil_pct": 51.8546,
+      "demon_pct": 29.5994,
+      "drunk_pct": 0.0,
+      "lying_pct": 52.5223
+     },
+     {
+      "evil_pct": 96.6617,
+      "demon_pct": 67.0623,
+      "drunk_pct": 0.0,
+      "lying_pct": 59.9407
+     },
+     {
+      "evil_pct": 0.0,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 0.0
+     },
+     {
+      "evil_pct": 55.4896,
+      "demon_pct": 0.0,
+      "drunk_pct": 0.0,
+      "lying_pct": 59.9407
+     },
+     {
+      "evil_pct": 40.0593,
+      "demon_pct": 3.3383,
+      "drunk_pct": 0.0,
+      "lying_pct": 40.0593
+     }
+    ],
+    "blame": {
+     "2": {
+      "1": {
+       "Demon": 1.0
+      }
+     },
+     "3": {
+      "5": {
+       "Demon": 1.0
+      }
+     }
+    }
+   }
+  },
+  {
    "name": "random-00",
    "payload": {
     "n_players": 9,
