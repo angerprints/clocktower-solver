@@ -33,6 +33,8 @@ own job — and the two would agree because they share an assumption,
 rather than because the solver is right.
 """
 
+import random
+
 from botc.roles import (OUTSIDERS, TEAM, TOWNSFOLK, is_evil,
                         knows_what_it_is, must_hide)
 
@@ -61,6 +63,31 @@ def _pool(deal, script=None):
         from botc import scripts as script_mod
         script = script_mod.TROUBLE_BREWING
     return list(script.townsfolk), list(script.outsiders)
+
+
+# How often the Demon bluffs a character with information when one of its
+# bluffs has some (Patrick, 14.12.2026).
+DEMON_TAKES_INFO = 0.7
+
+
+def _info_characters():
+    """Good characters the Storyteller tells something: those with a
+    reading of their own (`source_role` of a row that is no choice)."""
+    import inspect
+    import botc.info as I
+    out = set()
+    for cls in vars(I).values():
+        if inspect.isclass(cls) and issubclass(cls, I.Info) \
+                and cls is not I.Info:
+            role = getattr(cls, "source_role", None)
+            if role and not getattr(cls, "is_a_choice", False) \
+                    and TEAM.get(role) in ("townsfolk", "outsider"):
+                out.add(role)
+    # Rows that tell the town something, not the player.
+    return out - {"Banshee", "Golem", "PlagueDoctor", "Alchemist"}
+
+
+INFO_CHARACTERS = frozenset(_info_characters())
 
 
 def bluffs_for(deal, rng, count=3, script=None):
@@ -113,6 +140,19 @@ def claims_for(deal, rng, script=None):
     spare = list(bluffs)
     rng.shuffle(spare)
     claims, wakes, notes = {}, {}, {}
+    # The Demon takes a bluff with information first, mostly (Patrick,
+    # 14.12.2026: „eher mit Information“, 70 %); its Minions share the
+    # rest. Drawn from a stream of its own (ints only).
+    demon_takes = {}
+    side = random.Random(hash((rng.getstate(), 11)))
+    for seat in range(deal.n):
+        role = deal.roles[seat]
+        if TEAM.get(role) == "demon" and knows_what_it_is(role) \
+                and side.random() < DEMON_TAKES_INFO:
+            info = [b for b in spare if b in INFO_CHARACTERS]
+            if info:
+                demon_takes[seat] = info[0]
+                spare.remove(info[0])
 
     for seat in range(deal.n):
         role = deal.roles[seat]
@@ -158,7 +198,10 @@ def claims_for(deal, rng, script=None):
             # Left to chance, they collided with *each other* two-thirds
             # of the time — which is not a table anybody has played at,
             # and it made the solver's job far easier than it should be.
-            if spare:
+            if seat in demon_takes:
+                claims[seat] = demon_takes[seat]
+                notes[seat] = f"evil, bluffing as the {claims[seat]}"
+            elif spare:
                 claims[seat] = spare.pop()
                 notes[seat] = f"evil, bluffing as the {claims[seat]}"
             else:
