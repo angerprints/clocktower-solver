@@ -33,7 +33,8 @@ Bewertet wird nach dem Maßstab des Tisches: Stand der wahre Dämon an jedem Mor
 **Unsicher:**
 
 - **Sitzordnung:** Im Transkript belegt sind nur die Nachbarschaften Jackie–Emily, Mullabuck–Ekken, Ekken–Ben, Ben–Chris und Chris–Alejo. Dass Cosmo neben Sam saß, folgt aus der Marionette. Die übrigen fünf Plätze sind geraten. Vier verschiedene Anordnungen geben dasselbe Bild (siehe unten).
-- **Claims:** Pro Sitz steht der letzte öffentliche Claim. Emily bleibt beim Mayor, obwohl sie an Tag 1 öffentlich als Slayer auf Sam geschossen hat. Alejos Spaßschuss auf Naya ist weggelassen, Naya hat nie geclaimt. Die Seite kennt nur einen Claim pro Sitz, also sieht der Rückblick jeden Claim schon am ersten Morgen.
+- **Claims:** Pro Sitz steht der letzte öffentliche Claim. Emily bleibt beim Mayor, obwohl sie an Tag 1 öffentlich als Slayer auf Sam geschossen hat. Alejos Spaßschuss auf Naya ist weggelassen, Naya hat nie geclaimt. Seit dem 14.12.2026 (Stelle 9) trägt die Datei einen Verlauf der Claims, **die Tage geschätzt** (Patricks Antwort, die genauen Tage sind nicht bekannt): Ekken Mönch ab Tag 1, Totengräber ab Tag 2; Emily Dämonenjäger ab Tag 1 (ihr Schuss), Bürgermeister ab Tag 2. Der Rückblick nimmt je Morgen den Claim, der da galt, und Ekkens Totengräber-Angaben erst ab Morgen 2.
+- **Rückblick mit und ohne Verlauf** (Stand 14.12.2026, `node tools/review_game.mjs`): Sam steht an den Morgen 5 und 6 vorn, in beiden Fällen. Mit Verlauf 43 % und 68 %, ohne 69 % und 62 %; an den Morgen 1 bis 4 liegt Sam auf Platz 2 bis 4.
 - **FT Nacht 2:** „Ekken und jemand, nein“. Der zweite Sitz ist Chris, weil Cosmo Chris später „ein früheres Nein“ nennt.
 - **Nicht eingetragen:** die Wahl des Mönchs, die Wahl des Butlers und die Stimmen. Bei Trouble Brewing rechnet der Solver mit keiner davon.
 
