@@ -135298,29 +135298,28 @@
     "players": [
      {
       "name": "",
-      "claim": "SnakeCharmer",
-      "events": [
-       "M2"
-      ],
-      "certainty": "",
-      "read": 0,
-      "wake": "",
-      "voted": [
-       2
-      ],
-      "nominated": []
-     },
-     {
-      "name": "",
-      "claim": "Artist",
+      "claim": "Flowergirl",
       "events": [
        "N2"
       ],
       "certainty": "",
       "read": 0,
       "wake": "",
+      "voted": [],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "Artist",
+      "events": [
+       "N3"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "",
       "voted": [
-       1
+       1,
+       2
       ],
       "nominated": [
        1
@@ -135328,7 +135327,7 @@
      },
      {
       "name": "",
-      "claim": "Clockmaker",
+      "claim": "Sage",
       "events": [
        "X3"
       ],
@@ -135336,7 +135335,7 @@
       "read": 0,
       "wake": "",
       "voted": [
-       3
+       2
       ],
       "nominated": [
        2,
@@ -135360,9 +135359,23 @@
      },
      {
       "name": "",
-      "claim": "Seamstress",
+      "claim": "",
       "events": [
-       "X1"
+       "X2"
+      ],
+      "certainty": "",
+      "read": 0,
+      "wake": "sometimes",
+      "voted": [
+       2
+      ],
+      "nominated": []
+     },
+     {
+      "name": "",
+      "claim": "SnakeCharmer",
+      "events": [
+       "M1"
       ],
       "certainty": "",
       "read": 0,
@@ -135372,21 +135385,7 @@
      },
      {
       "name": "",
-      "claim": "SnakeCharmer",
-      "events": [
-       "N3"
-      ],
-      "certainty": "",
-      "read": 0,
-      "wake": "",
-      "voted": [
-       2
-      ],
-      "nominated": []
-     },
-     {
-      "name": "",
-      "claim": "Juggler",
+      "claim": "Klutz",
       "events": [],
       "certainty": "",
       "read": 0,
@@ -135394,7 +135393,10 @@
       "voted": [
        3
       ],
-      "nominated": []
+      "nominated": [
+       2,
+       3
+      ]
      }
     ],
     "infos": [
@@ -135425,25 +135427,6 @@
       "player": 1,
       "question": "is seat 5 evil?",
       "answer": false
-     },
-     {
-      "type": "SnakeCharmerChoice",
-      "night": 2,
-      "player": 5,
-      "target": 0,
-      "swapped": true
-     },
-     {
-      "type": "CerenovusMadness",
-      "night": 2,
-      "player": 0,
-      "role": "Seamstress"
-     },
-     {
-      "type": "CerenovusMadness",
-      "night": 3,
-      "player": 0,
-      "role": "TownCrier"
      }
     ],
     "script": {
@@ -135484,60 +135467,60 @@
     "game_over": true
    },
    "expect": {
-    "valid": 9,
+    "valid": 83,
     "sampled": false,
     "rows": [
      {
-      "evil_pct": 0.0,
+      "evil_pct": 1.0992,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 40.0593
+      "lying_pct": 4.2399
      },
      {
-      "evil_pct": 0.0,
+      "evil_pct": 1.5389,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 3.7374
      },
      {
-      "evil_pct": 51.8546,
-      "demon_pct": 29.5994,
+      "evil_pct": 22.9271,
+      "demon_pct": 11.4636,
       "drunk_pct": 0.0,
-      "lying_pct": 52.5223
+      "lying_pct": 27.6382
      },
      {
-      "evil_pct": 96.6617,
-      "demon_pct": 67.0623,
+      "evil_pct": 81.5955,
+      "demon_pct": 48.6303,
       "drunk_pct": 0.0,
-      "lying_pct": 59.9407
+      "lying_pct": 80.9359
      },
      {
-      "evil_pct": 0.0,
+      "evil_pct": 1.5704,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 0.0
+      "lying_pct": 3.1407
      },
      {
-      "evil_pct": 55.4896,
+      "evil_pct": 10.9925,
       "demon_pct": 0.0,
       "drunk_pct": 0.0,
-      "lying_pct": 59.9407
+      "lying_pct": 14.1332
      },
      {
-      "evil_pct": 40.0593,
-      "demon_pct": 3.3383,
+      "evil_pct": 81.5955,
+      "demon_pct": 39.9061,
       "drunk_pct": 0.0,
-      "lying_pct": 40.0593
+      "lying_pct": 80.9359
      }
     ],
     "blame": {
      "2": {
-      "1": {
+      "0": {
        "Demon": 1.0
       }
      },
      "3": {
-      "5": {
+      "1": {
        "Demon": 1.0
       }
      }

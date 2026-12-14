@@ -413,12 +413,19 @@ def run_solve(payload):
                 day = int(day)
                 witch_deaths[day] = i
                 deaths.setdefault(i, []).append(f"D{day}")
-            elif kind == "M":
-                # Executed for breaking madness: a Cerenovus is about.
+            elif kind in ("M", "B"):
+                # Executed for breaking madness: a Cerenovus is about. "B"
+                # if they walked away from it (14.12.2026).
                 day = int(day)
+                if day in executions and executions[day] != i:
+                    return {"error": f"Seat {i + 1} and seat "
+                                     f"{executions[day] + 1} are both marked "
+                                     f"as executed on day {day}. The town "
+                                     f"only executes once a day."}
                 madness_executions[day] = i
                 executions[day] = i
-                deaths.setdefault(i, []).append(f"D{day}")
+                if kind == "M":
+                    deaths.setdefault(i, []).append(f"D{day}")
             elif kind == "R":
                 # Raised: dead, then back. One entry, because that is how
                 # it looks from the table.

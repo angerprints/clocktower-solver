@@ -7493,6 +7493,12 @@ def _plain_failures(world, state, outcome=None):
                 continue
             if made and day < info.night:
                 continue
+            # Nothing on the board after it: the game may have ended
+            # right there, which is what a working Evil Twin does. Only
+            # the Storyteller's madness execution reaches the good twin in
+            # a played game (14.12.2026).
+            if not went_on_after(state, day):
+                continue
             other = info.b if hanged == info.a else info.a
             phase = f"D{day}"
             # A good Evil Twin, the Storyteller's jinx (Pestdoktor Stufe 2,

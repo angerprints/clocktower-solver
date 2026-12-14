@@ -176,6 +176,17 @@ def claims_for(deal, rng, script=None):
                                f"the {claims[seat]}")
             continue
 
+        # Made mad by the Cerenovus last night, and playing along: it
+        # claims the character it was shown (Patrick, 14.12.2026, 70 %).
+        # Only for the day the board ends on; an older madness is over.
+        last = getattr(deal, "game_ends_after", None) \
+            or getattr(deal, "nights_played", 0)
+        along = getattr(deal, "mad_along", {}).get(last)
+        if along is not None and along[0] == seat:
+            claims[seat] = along[1]
+            notes[seat] = f"the {role}, mad about being the {along[1]}"
+            continue
+
         # A Mutant never says it is an Outsider: it might be executed
         # for it. It always stands behind a Townsfolk nobody has taken.
         if must_hide(role):

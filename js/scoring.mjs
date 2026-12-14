@@ -3690,6 +3690,9 @@ function plainFailures(world, state, outcome = {}) {
       const hanged = state.executionDeath(day);
       if (hanged !== info.a && hanged !== info.b) continue;
       if (made && day < info.night) continue;
+      // Nothing after it: the game may have ended there (14.12.2026).
+      // See solver.py.
+      if (!wentOnAfter(state, day)) continue;
       const other = hanged === info.a ? info.b : info.a;
       const phase = `D${day}`;
       // A good Evil Twin, the Storyteller's jinx (Pestdoktor Stufe 2, F
