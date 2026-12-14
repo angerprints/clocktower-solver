@@ -273,12 +273,17 @@ export function readBoard(payload) {
         // Dropped dead as they nominated: a Witch is about.
         witchDeaths[day] = i;
         (deaths[i] = deaths[i] || []).push(`D${day}`);
-      } else if (kind === "M") {
+      } else if (kind === "M" || kind === "B") {
         // Executed for breaking ceremadness: a Cerenovus is about, and
-        // only a Cerenovus — which is why the status says so.
+        // only a Cerenovus — which is why the status says so. "B" if
+        // they walked away from it (14.12.2026).
+        if (executions[day] !== undefined && executions[day] !== i)
+          return {error: `Seat ${i + 1} and seat ${executions[day] + 1} ` +
+                         `are both marked as executed on day ${day}. The ` +
+                         `town only executes once a day.`};
         madnessExecutions[day] = i;
         executions[day] = i;
-        (deaths[i] = deaths[i] || []).push(`D${day}`);
+        if (kind === "M") (deaths[i] = deaths[i] || []).push(`D${day}`);
       } else if (kind === "R") {
         (resurrections[i] = resurrections[i] || []).push(`N${day}`);
       } else {

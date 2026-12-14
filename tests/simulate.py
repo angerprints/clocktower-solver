@@ -159,7 +159,8 @@ class Deal:
         self.witch_deaths = {}              # {day: seat} died nominating
         # The Cerenovus's madness, broken in the open the next day, and the
         # Storyteller executing for it (12.12.2026).
-        self.mad_broke = {}                 # {day: seat} said it, really mad
+        self.mad_broke = {}                 # {day: seat} broke a real madness
+        self.mad_along = {}                 # {day: (seat, role)} played along
         self.madness_executions = {}        # {day: seat} executed for it
         self.fool_spent = {}                # Fool seat -> when its free death went
         self.fool_spent_ever = []           # [(seat, phase)], never forgotten
@@ -570,6 +571,7 @@ class Deal:
             N2 died at night      X3 executed and died   S3 executed, lived
             D3 died by day        W3 died nominating     R3 back at night 3
             M3 executed for breaking madness, and died
+            B3 executed for breaking madness, and lived
         """
         from botc.info import phase_index
         out = []
@@ -589,7 +591,9 @@ class Deal:
                 out.append((phase_index(at), f"R{at[1:]}"))
         for day, who in self.executions.items():
             if who == seat:
-                out.append((phase_index(f"D{day}"), f"S{day}"))
+                code = "B" if self.madness_executions.get(day) == seat \
+                    else "S"
+                out.append((phase_index(f"D{day}"), f"{code}{day}"))
         return [code for _at, code in sorted(out)]
 
     def working(self, seat, night, by_day=False):
@@ -1828,8 +1832,8 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
                 if night in d.walked_because:
                     executed = None
             else:
-                executed = _madness_execution(d, night, rng)
-                if executed is None:
+                mad, executed = _madness_execution(d, night, rng)
+                if not mad:
                     executed = _execute(d, night, rng, allow_takeover)
             if executed is not None:
                 d.deaths[executed] = f"E{night}"
@@ -1896,6 +1900,13 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
             # A Weg 1). Measured on the morning before, like every end.
             if executed is not None and _saint_loses(d, night, executed):
                 d.ended_at, d.ended_why = f"E{night}", "saint"
+                d.game_ends_after = night
+                break
+            # Only the Storyteller's madness execution reaches the good
+            # twin; the town never hangs it (14.12.2026).
+            if executed is not None and _good_twin_hanged(d, night,
+                                                          executed):
+                d.ended_at, d.ended_why = f"E{night}", "evil twin"
                 d.game_ends_after = night
                 break
             if hanged is not None \
@@ -9683,10 +9694,16 @@ def _shown_as(d, seat, team, rng, night=1):
 def _cerenovus_maddens(d, night, heard, rng):
     """The Cerenovus names a player and a good character each night.
 
-    Nothing in the game changes: madness is a matter of what somebody
-    says tomorrow, and the simulator's claims do not play along. What can
-    reach the table is the chosen player breaking madness to say they
-    were shown the Cerenovus — a good one, now and then.
+    A good player it made mad really (a sober Cerenovus, C) plays along
+    tomorrow most of the time: it claims that character (Patrick,
+    14.12.2026: 70 %). Otherwise it breaks madness — by not claiming it,
+    and now and then by saying in the open that the Cerenovus chose it —
+    and the Storyteller may execute it for that (`_madness_execution`;
+    A, „auch ohne Claim“). A madness that was not real changes nothing,
+    and the player may say it all the same.
+
+    Whether it plays along is drawn from a stream of its own, like the
+    Storyteller's choice (F).
     """
     from botc.info import CerenovusMadness
     phase = f"N{night}"
@@ -9699,77 +9716,82 @@ def _cerenovus_maddens(d, night, heard, rng):
         target = rng.choice([p for p in range(d.n) if p != seat])
         good = list(d.script.townsfolk) + list(d.script.outsiders)
         role = rng.choice(good)
-        if d.side_at(target, phase) == "good" and rng.random() < 0.25:
+        if d.side_at(target, phase) != "good":
+            continue
+        says = rng.random() < 0.25
+        if says:
             heard.append(CerenovusMadness(night, target, role=role))
-            # Broken in the open, so the Storyteller may execute for it
-            # tomorrow — if the madness was real: a drunk or poisoned
-            # Cerenovus made nobody mad (C Weg 1, 12.12.2026). The player
-            # cannot tell, and says it all the same.
-            if d.working(seat, night):
-                d.mad_broke[night] = target
+        if not d.working(seat, night):
+            continue
+        # The dead neither play along nor go to the gallows for it.
+        if target not in d.alive_at(phase) or d.deaths.get(target) is not None:
+            continue
+        if d.role_at(target, phase) == role:
+            continue                      # mad about what it is: nothing to break
+        side = random.Random(hash((rng.getstate(), 7, night, target)))  # ints only: str hashes vary per run
+        if not says and side.random() < MAD_PLAYS_ALONG:
+            d.mad_along[night] = (target, role)
+        else:
+            d.mad_broke[night] = target
 
 
-# How often the Storyteller executes a player who broke madness in the
-# open (B Weg 1, 12.12.2026).
-MADNESS_EXECUTED = 0.5
+# How often a good player made mad really plays along and claims the
+# character (Patrick, 14.12.2026, A2: „meistens“).
+MAD_PLAYS_ALONG = 0.7
+
+# How often the Storyteller executes a player who broke madness
+# (Patrick, 14.12.2026, B: 80 %).
+MADNESS_EXECUTED = 0.8
 
 
 def _madness_execution(d, day, rng):
     """The Storyteller executes the player who broke the Cerenovus's
-    madness today, or nobody (claude/cerenovus-hinrichtung-lesarten.md,
-    12.12.2026, all Weg 1).
+    madness today, or nobody (claude/cerenovus-hinrichtung-lesarten.md;
+    Patrick's answers of 14.12.2026).
 
-    Only a player who said so in the open (A), only after a madness that
-    was real (C), and it is the day's execution: the town executes
-    nobody else (D). Never a player something would keep alive — the
-    board has no way to write "executed for madness, and lived" — nor
-    one whose execution decides the game on the spot, the Saint and the
-    good twin (E).
+    Only after a madness that was real (C), and it is the day's
+    execution: the town executes nobody else (D). Anybody, the Saint and
+    the good twin included, and a player something keeps alive walks
+    away from it as from the town's gallows (E, „auch diese“).
 
-    Drawn from a stream of its own, seeded from the game's but not
-    taken from it, so a game where it never happens plays exactly as
-    before (F).
+    Returns (whether it happened, who died of it). Drawn from a stream of
+    its own, seeded from the game's but not taken from it (F).
     """
     target = d.mad_broke.get(day)
     if target is None:
-        return None
+        return False, None
     phase = f"D{day}"
     if target not in d.alive_at(phase) or d.deaths.get(target) is not None:
-        return None
-    if random.Random(hash(rng.getstate())).random() >= MADNESS_EXECUTED:
-        return None
-    if _acts_as(d, target, "Saint", phase):
-        return None
-    for twins in (getattr(d, "twins", None), getattr(d, "st_twins", None)):
-        if twins is not None and target in twins:
-            return None
-    if target in getattr(d, "alch_twins", {}):
-        return None
-    if _spared_by_the_gallows(d, target, day):
-        return None
+        return False, None
+    side = random.Random(hash(rng.getstate()))
+    if side.random() >= MADNESS_EXECUTED:
+        return False, None
+    # The Storyteller's and an Alchemist's twin stay out: their end of the
+    # game is not played here.
+    st_twins = getattr(d, "st_twins", None)
+    if (st_twins is not None and target in st_twins) \
+            or target in getattr(d, "alch_twins", {}):
+        return False, None
     d.madness_executions[day] = target
-    return target
+    why = _walks_away(d, target, day, side)
+    if why is not None:
+        d.executions[day] = target
+        d.walked_because[day] = why
+        return True, None
+    return True, target
 
 
-def _spared_by_the_gallows(d, seat, day):
-    """Would something keep this seat alive on the gallows today? The
-    same list as `_walks_away`, asked without spending anything: no
-    Pacifist's kindness used, no Fool's free death gone."""
+def _good_twin_hanged(d, day, executed):
+    """The good twin executed while the Evil Twin stands and works: evil
+    has won (the madness execution can reach it, 14.12.2026)."""
+    twins = getattr(d, "twins", None)
+    if twins is None or executed != twins[1]:
+        return False
+    evil = twins[0]
     phase = f"D{day}"
-    if _acts_as(d, seat, "Sailor", phase) and d.working(
-            _sober(d, seat, "Sailor", phase), day, by_day=True):
-        return True
-    if _a_vizier_stands(d, seat, day) \
-            or _a_lleech_holds(d, seat, phase, day, by_day=True) \
-            or _kept_alive_by_a_tea_lady(d, seat, phase) \
-            or _alchemist_spared(d, seat, day, phase):
-        return True
-    _advocate, chosen = d.spared.get(day) or (None, None)
-    if chosen == seat:
-        return True
-    if any(_acts_as(d, p, "Pacifist", phase) for p in d.alive_at(phase)):
-        return True
-    return _acts_as(d, seat, "Fool", phase) and seat not in d.fool_spent
+    return (evil in d.alive_at(phase) and d.deaths.get(evil) is None
+            and d.role_at(evil, phase) == "EvilTwin"
+            and d.working(evil, day, by_day=True))
 
 
 def _savant_visits(d, night, heard, rng):

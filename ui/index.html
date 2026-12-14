@@ -1553,7 +1553,7 @@ function currentNight(){
   // and there was no way to reach day three without inventing a reading
   // for night three first.
   S.players.forEach(p => (p.events || []).forEach(c => {
-    if(c[0] === "X" || c[0] === "S") day = Math.max(day, +c.slice(1) + 1);
+    if("XSMB".includes(c[0])) day = Math.max(day, +c.slice(1) + 1);
   }));
   (S.done || []).forEach(d => { day = Math.max(day, +d + 1); });
   return day;
@@ -1633,13 +1633,13 @@ const eventsOf = p => p.events || [];
 const eventOn = (p, day) => eventsOf(p).find(c => +c.slice(1) === day);
 const executedOn = (p, day) => {
   const c = eventOn(p, day);
-  return !!c && (c[0] === "X" || c[0] === "S");
+  return !!c && "XSMB".includes(c[0]);
 };
 function standing(p){
   // Alive unless the last thing that happened put them down.
   const sorted = [...eventsOf(p)].sort((a, b) => (+a.slice(1)) - (+b.slice(1)));
   let up = true;
-  sorted.forEach(c => { up = (c[0] === "S") ? up : (c[0] === "R"); });
+  sorted.forEach(c => { up = (c[0] === "S" || c[0] === "B") ? up : (c[0] === "R"); });
   return sorted.length ? up : true;
 }
 
@@ -2181,7 +2181,8 @@ function dayOptions(day){
   out.push(["S"+day, `Executed today, survived`]);
   out.push(["D"+day, `Died today, not executed`]);
   out.push(["W"+day, `Died while nominating`]);
-  out.push(["M"+day, `Executed for breaking ceremadness`]);
+  out.push(["M"+day, `Executed for breaking ceremadness, died`]);
+  out.push(["B"+day, `Executed for breaking ceremadness, survived`]);
   if(day > 1) out.push(["R"+day, `Raised night ${day}`]);
   return out;
 }
@@ -2192,6 +2193,9 @@ const EVENT_WORDS = {
   S: d => `executed day ${d}, survived`,
   D: d => `died day ${d}, not executed`,
   R: d => `raised night ${d}`,
+  W: d => `died nominating day ${d}`,
+  M: d => `executed for madness day ${d}, died`,
+  B: d => `executed for madness day ${d}, survived`,
 };
 const eventWords = code =>
   (EVENT_WORDS[code[0]] || (d => code))(code.slice(1));

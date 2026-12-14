@@ -23,7 +23,7 @@ import {TEAM} from "./roles.mjs";
 // day comes after the night of the same number.
 const DAY_ROWS = new Set(["SlayerShot", "VirginNomination", "SavantInfo",
                           "Alsaahir", "ArtistInfo", "FishermanAdvice"]);
-const DAY_EVENTS = new Set(["X", "S", "D", "W", "M"]);
+const DAY_EVENTS = new Set(["X", "S", "D", "W", "M", "B"]);
 
 /** The last night this board reaches. */
 export function lastNight(payload) {

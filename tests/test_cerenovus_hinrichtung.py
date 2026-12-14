@@ -1,14 +1,16 @@
-"""The Storyteller executes for breaking the Cerenovus's madness (12.12.2026).
+"""The Storyteller executes for breaking the Cerenovus's madness (12.12.2026,
+reworked by Patrick's answers of 14.12.2026).
 
 The page and the solver knew the execution for madness since October
 (status "M"); the simulator never played it, so no played game asked the
-solver about one. Now it does, by the readings in
-claude/cerenovus-hinrichtung-lesarten.md (all Weg 1): only a player who
-broke madness in the open, after a madness that was real, half the time,
-as the day's execution, never one the gallows would not kill or whose
-execution ends the game, drawn from a stream of its own so every other
-game plays as before. And a madness execution has nobody who nominated
-(G), in Python and JavaScript.
+solver about one. Now it does: a good player made mad by a sober
+Cerenovus plays along most of the time (70 %) and claims the character;
+otherwise it breaks madness, and the Storyteller executes it for that in
+80 % of cases, as the day's execution. Anybody, the Saint and the good
+twin included; whoever something keeps alive walks away (status "B").
+Drawn from a stream of its own, so every other game plays as before.
+And a madness execution may have a nominator or not (G): the solver
+asks nothing of one, in Python and JavaScript.
 """
 import json
 import pathlib
@@ -54,28 +56,50 @@ class TheStorytellerExecutesForMadness(SolverTest):
     def test_it_is_played(self):
         self.assertGreater(len(self.mad), 10)
 
-    def test_only_a_good_player_who_said_so(self):
-        for seed, deal, heard, _st, day, seat in self.mad:
+    def test_only_a_good_player_who_broke_a_real_madness(self):
+        for seed, deal, _heard, _st, day, seat in self.mad:
             with self.subTest(seed=seed, day=day):
                 self.assertEqual(deal.side_at(seat, f"D{day}"), "good")
-                self.assertTrue(any(
-                    isinstance(row, CerenovusMadness) and row.night == day
-                    and row.player == seat for row in heard))
                 self.assertEqual(deal.mad_broke[day], seat)
 
     def test_it_is_the_days_execution(self):
         for seed, deal, _h, state, day, seat in self.mad:
             with self.subTest(seed=seed, day=day):
-                self.assertEqual(deal.deaths_of(seat)[-1], f"E{day}")
-                self.assertNotIn(day, deal.executions)
                 self.assertNotIn(day, deal.virgin_executed)
                 self.assertEqual(state.executed_on(day), seat)
-                self.assertIn(f"M{day}", deal.events(seat))
+                if deal.executions.get(day) == seat:
+                    self.assertIn(f"B{day}", deal.events(seat))
+                else:
+                    self.assertEqual(deal.deaths_of(seat)[-1], f"E{day}")
+                    self.assertIn(f"M{day}", deal.events(seat))
 
-    def test_never_the_saint(self):
-        for seed, deal, _h, _st, day, seat in self.mad:
-            with self.subTest(seed=seed, day=day):
-                self.assertNotEqual(deal.role_at(seat, f"D{day}"), "Saint")
+    def test_mostly_the_mad_play_along(self):
+        along = sum(len(deal.mad_along) for _s, deal, _h, _st in self.played)
+        broke = sum(len(deal.mad_broke) for _s, deal, _h, _st in self.played)
+        self.assertGreater(along, broke)
+
+    def test_playing_along_on_the_last_day_is_the_claim(self):
+        import claims as C
+        found = 0
+        for seed, deal, _h, state in self.played:
+            last = deal.game_ends_after or deal.nights_played
+            along = deal.mad_along.get(last)
+            if along is None:
+                continue
+            seat, role = along
+            if any(who == seat for _at, who, _r in deal.changes):
+                continue                  # what it became comes first
+            with self.subTest(seed=seed):
+                self.assertEqual(state.claims.get(seat), role)
+            found += 1
+        self.assertGreater(found, 3)
+
+    def test_the_good_twin_on_the_gallows_ends_it(self):
+        """Seed 574: the madness execution takes the good twin, the game
+        ends, and the solver keeps the true world."""
+        deal, _heard, state = play(574)
+        self.assertEqual(deal.ended_why, "evil twin")
+        self.assertIsNotNone(S.explanation_cost(deal.world(), state))
 
     def test_the_true_world_survives(self):
         for seed, deal, _h, state, day, _seat in self.mad:
@@ -182,6 +206,39 @@ class NobodyNominatedAMadnessExecution(SolverTest):
         py = python_cost(payload, roles)
         self.assertNotEqual(py, 1.0)
         self.assertEqual(js_cost(payload, roles), py)
+
+
+class ExecutedForMadnessAndLived(SolverTest):
+    """Status "B" (14.12.2026): executed for breaking madness, walked
+    away. An execution of that day, and no death, in both readers."""
+
+    def test_both_readers(self):
+        import app
+        payload, _roles = a_payload(["B1"])
+        got = {}
+        real = app.analyze
+
+        def keep(state, **kw):
+            got["s"] = state
+            return real(state, **kw)
+        app.analyze = keep
+        try:
+            app.run_solve(json.loads(json.dumps(payload)))
+        finally:
+            app.analyze = real
+        state = got["s"]
+        self.assertEqual(state.executed_on(1), 3)
+        self.assertEqual(dict(state.madness_executions), {1: 3})
+        self.assertIsNone(state.execution_death(1))
+        js = ("import {readBoard} from './js/api.mjs';"
+              "const {state} = readBoard(JSON.parse(process.argv[1]));"
+              "console.log(JSON.stringify([state.executedOn(1),"
+              " state.executionDeath(1), state.madnessExecutions]));")
+        out = subprocess.run(["node", "--input-type=module", "-e", js,
+                              json.dumps(payload)], cwd=ROOT,
+                             capture_output=True, text=True, timeout=300)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout), [3, None, {"1": 3}])
 
 
 class ThePageReadsAPlayedOneTheSame(SolverTest):

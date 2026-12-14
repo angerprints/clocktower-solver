@@ -39,6 +39,16 @@
     "claim": "Mayor",
     "events": [
      "X4"
+    ],
+    "claims": [
+     {
+      "day": 1,
+      "claim": "Slayer"
+     },
+     {
+      "day": 2,
+      "claim": "Mayor"
+     }
     ]
    },
    {
@@ -60,6 +70,16 @@
     "claim": "Undertaker",
     "events": [
      "X3"
+    ],
+    "claims": [
+     {
+      "day": 1,
+      "claim": "Monk"
+     },
+     {
+      "day": 2,
+      "claim": "Undertaker"
+     }
     ]
    },
    {
