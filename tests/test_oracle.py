@@ -217,7 +217,10 @@ class HandoversSurvive(SolverTest):
         return handovers, discarded
 
     def test_without_a_handover_nothing_is_lost(self):
-        handovers, discarded = self.sweep(31, 25, starpass=0.0, takeover=False)
+        # 32 since 16.12.2026: with the table behaviour seed 31 plays a
+        # Slayer shooting the Imp, and the Scarlet Woman takes over
+        # whatever the flags say.
+        handovers, discarded = self.sweep(32, 25, starpass=0.0, takeover=False)
         self.assertEqual(handovers, 0)
         self.assertEqual(discarded, 0)
 
