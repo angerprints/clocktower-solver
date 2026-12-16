@@ -563,7 +563,9 @@ class TheNightWalkReplaysThem(SolverTest):
 # second five went in; see `test_no_other_script_plays_differently`.
 # New on 19.11.2026: the Demon rarely kills its own Minion
 # (claude/hauptziel-letzte3-lesarten.md, A Weg 1).
-BMR_SIXTY = "d220f26f3dffff15"
+# New on 16.12.2026: Patrick's table behaviour (the town hangs Minions
+# more often, the Demon bluffs information).
+BMR_SIXTY = "3dd9ba1c5a03db23"
 
 
 if __name__ == "__main__":
