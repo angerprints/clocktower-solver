@@ -27,7 +27,8 @@ from botc.info import GameState, PhilosopherChoice  # noqa: E402
 # later that chose on a later night.
 # 319, 116 and 403 since 20.11.2026 (171, 54 and 152 before): the
 # simulator's Demon mostly kills good players now and plays them otherwise.
-PLAYED = {319: ("PitHag", "Philosopher"),
+# 340 since 16.12.2026 (319 before): Patrick's table behaviour.
+PLAYED = {340: ("PitHag", "Philosopher"),
           32: ("PitHag", "Philosopher"),
           116: ("Huntsman", "Damsel", "Philosopher"),
           403: ("Barber", "Philosopher")}
