@@ -1043,9 +1043,13 @@ class WhatMadnessLeavesBehind(SolverTest):
                      "Juggler", "Klutz", "Barber", "Cerenovus", "Vortox"),
                     (None,) * 9)
         self.assertEqual(S._madness_nights(mad, state), 1)
+        # The lying Vortox pays what a Demon's claim costs (16.12.2026).
+        info, other = S.demon_bluff_odds(state.script)
+        demon = info if state.dealt_claims()[8] in S.info_characters() \
+            else other
         self.assertAlmostEqual(
             S.prior_weight(mad, state) / S.bag_weight(mad, state),
-            S.CERENOVUS_MADNESS_PENALTY * S.TOWNSFOLK_LIE_PENALTY)
+            S.CERENOVUS_MADNESS_PENALTY * S.TOWNSFOLK_LIE_PENALTY * demon)
 
 
 class TheFourthBatch(SolverTest):

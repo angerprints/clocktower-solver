@@ -458,7 +458,7 @@ class TwoOnTheBoardAndTheGameGoesOn(SolverTest):
         return deal, state
 
     def test_every_bit_of_the_demon_is_on_the_dead(self):
-        for seed in (15, 23, 40):  # 44, 56, 124 until 19.11.2026
+        for seed in (15, 19, 23):  # 40 until 16.12., 44/56/124 19.11.2026
             deal, state = self.board(seed)
             self.assertIsNone(deal.ended_at)
             self.assertIsNotNone(deal.zombuul_up)
@@ -477,7 +477,7 @@ class TwoOnTheBoardAndTheGameGoesOn(SolverTest):
                     answer["rows"][deal.zombuul_up]["demon_pct"], 15.0)
 
     def test_the_true_world_is_still_there(self):
-        for seed in (15, 23, 40):  # 44, 56, 124 until 19.11.2026
+        for seed in (15, 19, 23):  # 40 until 16.12., 44/56/124 19.11.2026
             deal, state = self.board(seed)
             truth = deal.world()
             with self.subTest(seed=seed):

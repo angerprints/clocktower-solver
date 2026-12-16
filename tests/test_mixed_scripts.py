@@ -475,7 +475,7 @@ class TwoMayHoldOneAbility(SolverTest):
 class AWrongTokenEndsWithTheCharacter(SolverTest):
 
     def test_a_drunk_the_fang_gu_jumped_into_kills(self):
-        deal, _heard, state, world = game(3375)
+        deal, _heard, state, world = game(3637)  # 3375 until 16.12.2026
         when, seat = next((at, who) for at, who, role in deal.changes
                           if role == "FangGu" and deal.believes[who])
         night = int(when[1:])

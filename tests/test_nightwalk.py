@@ -134,14 +134,17 @@ class WhatHappenedLaterTonightDoesNotReachBack(unittest.TestCase):
         return deal, hidden, nightwalk.walk(deal, night, hidden)
 
     def test_a_demon_kills_the_sweetheart_before_she_makes_it_drunk(self):
-        """She acts at 41 and the Demon at 31. The Vortox is the one
-        made drunk, and it had already killed her."""
-        deal, hidden, got = self.night(392, 3)
-        self.assertEqual(deal.roles[1], "Sweetheart")
-        self.assertEqual(deal.died_on("N3"), {1})
-        self.assertEqual(hidden[("standing_later", 3)], {2})
+        """She acts after the Demon. The Fang Gu is the one made drunk,
+        and it had already killed her. (Seed 31 since 16.12.2026: with
+        Patrick's table behaviour seed 392 plays another game; it was a
+        Vortox there.)"""
+        deal, hidden, got = self.night(31, 3)
+        self.assertEqual(deal.roles[6], "Sweetheart")
+        self.assertEqual(deal.roles[7], "FangGu")
+        self.assertEqual(deal.died_on("N3"), {6})
+        self.assertEqual(hidden[("standing_later", 3)], {7})
         self.assertNotIn(("standing", 3), hidden)
-        self.assertEqual(got.died, {1})
+        self.assertEqual(got.died, {6})
 
     def test_a_demon_kills_before_a_barbers_swap_moves_it(self):
         """The Barber's swap comes after the Demons. After it the old No
