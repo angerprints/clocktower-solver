@@ -10,11 +10,12 @@ claims the Fool and says nothing. Read as the real Innkeeper's choice, the
 drunk had to be one of the two dead, and the true world was lost.
 
 Since 10.12.2026 the simulator's Demon mostly kills good players and plays
-seed 175 otherwise. The test stands on seed 7 of Bad Moon Rising: a
-Courtier (seat 7) lies for no reason, claims the Innkeeper and names
-seats 1 and 8 on night 2; the real Innkeeper (seat 9) claims the Fool.
-The claims are pinned, as they were for 175: the table they make is the
-point, not the dice that drew it.
+seed 175 otherwise; seed 7 stood in until 16.12.2026, when Patrick's
+table behaviour made it another game. The test stands on seed 1 of Bad
+Moon Rising: a Tea Lady (seat 4) lies for no reason, claims the Innkeeper
+and names seats 1 and 7 on night 2; the real Innkeeper (seat 5) claims
+the Fool. The claims are pinned, as they were for 175 and 7: the table
+they make is the point, not the dice that drew it.
 """
 import dataclasses
 import json
@@ -35,25 +36,22 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BMR = scripts.BAD_MOON_RISING
 
 
-# The table of seed 7, pinned (found 10.12.2026 by setting the two liars
+# The table of seed 1, pinned (found 16.12.2026 by setting the two liars
 # on the claims the simulator drew; the rest as drawn).
-CLAIMS = {0: "Pacifist", 1: "Goon", 2: "Minstrel", 3: "TeaLady",
-          4: "Tinker", 5: "Chambermaid", 6: "Grandmother", 7: "Innkeeper",
-          8: "Tinker", 9: "Fool"}
-WAKES = {}
-NOTES = {0: "good Pacifist, claiming honestly",
-         1: "evil, bluffing as the Goon",
-         2: "good Minstrel, claiming honestly",
-         3: "good TeaLady, claiming honestly",
-         4: "good Gossip, claiming the Tinker for no reason",
-         5: "good Chambermaid, claiming honestly",
-         6: "evil, bluffing as the Grandmother",
-         7: "good Courtier, claiming the Innkeeper for no reason",
-         8: "evil, bluffing as the Tinker",
-         9: "good Innkeeper, claiming the Fool for no reason"}
+CLAIMS = {0: "Gambler", 1: "Chambermaid", 2: "Sailor", 3: "Courtier",
+          4: "Innkeeper", 5: "Fool", 7: "Grandmother"}
+WAKES = {6: "never"}
+NOTES = {0: "good Gambler, claiming honestly",
+         1: "good Chambermaid, claiming honestly",
+         2: "evil, bluffing as the Sailor",
+         3: "good Moonchild, hiding behind the Courtier",
+         4: "good TeaLady, claiming the Innkeeper for no reason",
+         5: "good Innkeeper, claiming the Fool for no reason",
+         6: "good Tinker, softclaiming \u201cnever\u201d",
+         7: "evil, bluffing as the Grandmother"}
 
 
-def game(seed=7):
+def game(seed=1):
     rng = random.Random(seed)
     n = [7, 8, 9, 10][seed % 4]
     deal, heard = simulate.play(n, rng, nights=4, script=BMR)
@@ -103,12 +101,12 @@ class ALiarsInnkeeperRowBindsNobody(SolverTest):
 
     def test_the_game(self):
         n, deal, claims, wakes, notes, told = game()
-        self.assertEqual(deal.roles[7], "Courtier")
-        self.assertEqual(claims[7], "Innkeeper")
-        self.assertEqual(deal.roles[9], "Innkeeper")
-        self.assertIn("for no reason", notes[7])
+        self.assertEqual(deal.roles[4], "TeaLady")
+        self.assertEqual(claims[4], "Innkeeper")
+        self.assertEqual(deal.roles[5], "Innkeeper")
+        self.assertIn("for no reason", notes[4])
         row = [r for r in told if isinstance(r, InnkeeperChoice)
-               and r.player == 7 and r.night == 2]
+               and r.player == 4 and r.night == 2]
         self.assertEqual(len(row), 1)
 
     def test_the_true_world_is_kept(self):
@@ -120,8 +118,8 @@ class ALiarsInnkeeperRowBindsNobody(SolverTest):
         # The liar's row, said by the real Innkeeper: now it is its
         # choice, and the world cannot be told with it.
         n, deal, claims, wakes, _notes, told = game()
-        rows = [dataclasses.replace(r, player=9)
-                if isinstance(r, InnkeeperChoice) and r.player == 7
+        rows = [dataclasses.replace(r, player=5)
+                if isinstance(r, InnkeeperChoice) and r.player == 4
                 and r.night == 2 else r for r in told]
         self.assertIsNone(S.explanation_cost(
             deal.world(), state_of(n, deal, claims, wakes, rows)))
