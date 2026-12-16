@@ -46,13 +46,14 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # plays them otherwise; these are the first games on each line where the
 # Pit-Hag makes the same kind of Demon and the true world is kept (on the
 # Barber's line one with seven players: the first, 43, took Python seven
-# minutes and more to count).
+# minutes and more to count). 1370 since 16.12.2026 on the Barber's line
+# (420 before): with Patrick's table behaviour 420 makes no Demon.
 PLAYED = {12: (("PitHag",), "good"),
           89: (("PitHag",), "evil"),
           27: (("PitHag",), "good"),
           44: (("PitHag", "Vortox", "Flowergirl"), "type"),
           31: (("PitHag", "ScarletWoman", "FangGu"), "good"),
-          420: (("PitHag", "Barber", "SnakeCharmer"), "type")}
+          1370: (("PitHag", "Barber", "SnakeCharmer"), "type")}
 
 
 class asked:
