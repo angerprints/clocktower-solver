@@ -209,7 +209,8 @@ def claims_for(deal, rng, script=None):
         along = getattr(deal, "mad_along", {}).get(last)
         if along is not None and along[0] == seat:
             claims[seat] = along[1]
-            notes[seat] = f"the {role}, mad about being the {along[1]}"
+            notes[seat] = (f"the {role}, mad about being the {along[1]} "
+                           f"(Cerenovus)")
             continue
 
         # A Mutant never says it is an Outsider: it might be executed
@@ -309,7 +310,8 @@ def heard_by_table(heard, notes):
     the whole table saw (`hard`) stay: a Slayer's shot is not the
     shooter's to hide.
     """
-    quiet = {seat for seat, why in notes.items() if "for no reason" in why}
+    quiet = {seat for seat, why in notes.items()
+             if "for no reason" in why or _mad_along(why)}
     return [row for row in heard
             if getattr(row, "player", None) not in quiet or row.hard()]
 
@@ -344,9 +346,17 @@ def bluffers(deal, notes):
             # what it would make up could contradict what it was told.
             continue
         if ("bluffing" in why or "double-claiming" in why
-                or "it was handed first" in why or "for no reason" in why):
+                or "it was handed first" in why or "for no reason" in why
+                or _mad_along(why)):
             out.append(seat)
     return sorted(out)
+
+
+def _mad_along(why):
+    """A good player the Cerenovus made mad, playing along (14.12.2026):
+    since 16.12.2026 it keeps its own readings back and makes up those of
+    the character it claims, like a bluffer (Patrick, I)."""
+    return "mad about being the" in why and why.endswith("(Cerenovus)")
 
 
 def _claims_its_own(why):
