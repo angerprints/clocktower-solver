@@ -1850,16 +1850,19 @@ PLAYED_PLAGUE = (("k", 27, 9), ("k", 72, 9), ("k", 86, 8), ("h", 72, 9),
 
 # Games where the Engineer chose, each solved in seconds: a Widow on the
 # first night (0), Goblin and Assassin on the second (6), the Pit-Hag (15)
-# and a Lleech for the Demon (17).
-PLAYED_ENGINEER = ((0, 7), (6, 8), (15, 8), (17, 9))
+# and a Lleech for the Demon (17). 8 took over from 15 on 16.12.2026
+# (a Pit-Hag too): with the table behaviour 15 became sampled.
+PLAYED_ENGINEER = ((0, 7), (6, 8), (8, 10), (17, 9))
 
 
 # Games with a tea party, each solved in seconds: a claimed Hatter
-# executed (56, 82, 256) and a Hatter nobody claimed (1, 323, 120, 175);
+# executed (56, 7, 256) and a Hatter nobody claimed (1, 323, 120, 175);
 # and a claimed Hatter dead at night, the party straight after the Demons'
 # turn (176, 195; Hatter stage 3c, 23.10.2026). 323 took over from 62 on
 # 19.11.2026: with the Demon choosing good victims 62 became sampled.
-PLAYED_HATTER = ((1, 8), (56, 8), (323, 9), (82, 9), (120, 7), (175, 7),
+# 7 took over from 82 on 16.12.2026: with the table behaviour 82 became
+# sampled.
+PLAYED_HATTER = ((1, 8), (56, 8), (323, 9), (7, 9), (120, 7), (175, 7),
                  (256, 8), (176, 8), (195, 7))
 
 # Games where a Minion chose the Summoner at a tea party and it summoned a
@@ -1881,8 +1884,10 @@ def stellen_62_63():
     from test_stelle_62_63 import PLAYED
     for name, seed, n, nights, must in PLAYED:
         # Too big to count, so sampled, and the corpus holds no sampled
-        # board: its test keeps it.
-        if name == "pixie-made-on-night-one":
+        # board: its test keeps it. The Philosopher's too since the table
+        # behaviour (16.12.2026).
+        if name in ("pixie-made-on-night-one",
+                    "philosopher-made-on-night-one"):
             continue
         rng = random.Random(seed)
         script = play_games.an_awkward_script(rng, must_have=must)
