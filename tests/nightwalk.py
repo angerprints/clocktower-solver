@@ -367,8 +367,13 @@ def _droisoned_as_the_night_began(deal, night):
     changes, deaths = deal.changes, deal.deaths
     poisoned = getattr(deal, "perma_poisoned", set())
     # Except a tea party's (22.10.2026): that is the very start of the
-    # night, before anybody acts.
+    # night, before anybody acts. Not one after a death in the night
+    # (Hatter stage 3c): that happens at its slot, and whatever the old
+    # character did stood until then — a No Dashii's poison on the
+    # Innkeeper that protected the Hatter (seed 66, 16.12.2026).
     tea = getattr(deal, "tea_made", None) or {}
+    if (getattr(deal, "tea_slot", None) or {}).get(night):
+        tea = {}
     # And the Storyteller's jinxes (Pestdoktor Stufe 2), as it began.
     jinx = set(getattr(deal, "st_jinx", {}).get(night, ()))
     deal.changes = [c for c in changes if c[0] != phase
@@ -1149,6 +1154,19 @@ def walk(deal, night, hidden):
         # The Hatter's tea party at 1, before anybody acts (C, 22.10.2026):
         # each holds its new character from here, on its own side.
         if tea and slot >= tea_slot:
+            # A No Dashii giving up its character stops poisoning its
+            # neighbours here (16.12.2026).
+            for seat in tea:
+                if state.roles[seat] == "NoDashii":
+                    n = len(state.roles)
+                    for step in (-1, 1):
+                        for k in range(1, n):
+                            p = (seat + step * k) % n
+                            if CHARACTERS[state.roles[p]].team \
+                                    == "townsfolk":
+                                if p in stops_being_droisoned:
+                                    state.droisoned.discard(p)
+                                break
             for seat, role in tea.items():
                 # A Marionette that chose a new character is no longer
                 # handed the wrong token (P Weg 2): it works from here.

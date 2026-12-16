@@ -1,4 +1,8 @@
-"""How often (a script name ending in +A adds the Alchemist) is the Demon found? python3 dmeas.py SCRIPT OUT.jsonl FIRST LAST NIGHTS"""
+"""How often (a script name ending in +A adds the Alchemist) is the Demon found? python3 dmeas.py SCRIPT OUT.jsonl FIRST LAST NIGHTS [untold]
+
+Since 14.12.2026 quiet nights and days got through are told, as the page
+knows them (Patrick: "Stille Nächte als Standard"); `untold` measures as
+before, comparable with the files up to a1fcfd5."""
 import sys, random, time, json
 sys.path.insert(0, "."); sys.path.insert(0, "tests")
 import simulate, claims as C
@@ -11,6 +15,7 @@ sc = {"BMR": scripts.BAD_MOON_RISING, "SV": scripts.SECTS_AND_VIOLETS,
 if sys.argv[1].endswith("+A"):
     sc = scripts.from_ids(sc.name + " + Alchemist", list(sc.keys) + ["Alchemist"])
 first, last, nights = int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
+TOLD = not (len(sys.argv) > 6 and sys.argv[6] == "untold")
 out = open(sys.argv[2], "a")
 for seed in range(first, last):
     rng = random.Random(seed); n = [7, 8, 9, 10][seed % 4]
@@ -31,7 +36,7 @@ for seed in range(first, last):
     bluffed = len(told) - len(C.heard_by_table(h, notes))
     st = GameState(n_players=n, script=sc, claims=cl, wakes=wk,
                    infos=told,
-                   votes=dict(d.votes), nominations=dict(d.nominations), **d.record(told=False))
+                   votes=dict(d.votes), nominations=dict(d.nominations), **d.record(told=TOLD))
     end = f"D{last_night}"
     demon = d.demon_at(end)
     if demon is None: demon = d.demon_at(f"N{last_night}")

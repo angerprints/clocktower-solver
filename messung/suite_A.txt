@@ -40,3 +40,4 @@ test_bluff_preis
 test_eigene_wahl
 test_stelle_120
 test_stelle_93
+test_daemon_info

@@ -14,7 +14,7 @@ import {bestStory, storyShares, explanationCost, forcedRoles, nightDeaths,
         worldConsistent} from "./scoring.mjs";
 import {PRIORS} from "./priors.mjs";
 import {inBag, madPixie, onBoard} from "./characters.rules.mjs";
-import {actsAsCultLeader, cultSides} from "./info.mjs";
+import {KINDS, actsAsCultLeader, cultSides} from "./info.mjs";
 import {Rng} from "./rng.mjs";
 import {phaseIndex} from "./phases.mjs";
 import {Timeline, dealtRoles, eachWorld, sampleWorlds} from "./worlds.mjs";
@@ -167,6 +167,10 @@ export function priorWeight(world, state) {
         const claim = state.dealtClaims()[p];
         if (claim && (inPlay(world, claim) || (bluffs[claim] || 0) > 1))
           w *= PRIORS.BLUFF_COLLISION_PENALTY;
+        if (claim && TEAM[world.roles[p]] === "demon") {
+          const [info, other] = demonBluffOdds(state.script);
+          w *= infoCharacters().has(claim) ? info : other;
+        }
       }
     }
     const step = reads[p] || 0;
@@ -181,6 +185,37 @@ export function priorWeight(world, state) {
       w *= nightDeathFactor(parseInt(phase.slice(1), 10));
   }
   return w * bagWeight(world, state);
+}
+
+let INFO_CHARACTERS = null;
+
+/** Good characters the Storyteller tells something (15.12.2026). See
+ * solver.py `info_characters`. */
+export function infoCharacters() {
+  if (!INFO_CHARACTERS) {
+    const out = new Set();
+    for (const cls of Object.values(KINDS)) {
+      const role = cls.sourceRole;
+      if (role && !cls.isAChoice
+          && (TEAM[role] === "townsfolk" || TEAM[role] === "outsider"))
+        out.add(role);
+    }
+    for (const r of ["Banshee", "Golem", "PlagueDoctor", "Alchemist"])
+      out.delete(r);
+    INFO_CHARACTERS = out;
+  }
+  return INFO_CHARACTERS;
+}
+
+/** [info, other]: what a lying Demon's claim multiplies a world by
+ * (Patrick, 15.12.2026). See solver.py `demon_bluff_odds`. */
+export function demonBluffOdds(script) {
+  const good = [...script.townsfolk, ...script.outsiders];
+  if (!good.length || !PRIORS.DEMON_TAKES_INFO) return [1.0, 1.0];
+  const q = good.filter(g => infoCharacters().has(g)).length / good.length;
+  if (!q) return [1.0, 1.0];
+  const takes = PRIORS.DEMON_TAKES_INFO * (1 - (1 - q) ** 3);
+  return [takes / q + 1 - takes, 1 - takes];
 }
 
 const comb = (n, k) => {

@@ -73,18 +73,22 @@ class ThePoisonerDiesInTheNight(SolverTest):
     Minstrel too."""
 
     def test_the_tea_lady_is_sober_by_day(self):
-        # Seed 9351 since 20.11.2026 (1800 before): a Demon that mostly
-        # kills good players seldom kills its Poisoner.
-        deal, st = game(9351, ("Innkeeper", "Poisoner", "TeaLady", "Sailor",
+        # Seed 2040 since 16.12.2026 (9351 since 20.11.2026, 1800
+        # before). Under Patrick's table behaviour the town seldom hangs
+        # a good neighbour of hers on that very day, so the walk from the
+        # gallows is no longer in a played game (none in 28,000 seeds);
+        # what it rested on is: poisoned in night 2 by the
+        # Poisoner the Demon killed that night, she is sober on day 2.
+        import simulate
+        deal, st = game(2040, ("Innkeeper", "Poisoner", "TeaLady", "Sailor",
                                "Saint"))
         self.assertEqual((deal.roles[5], deal.roles[0]),
                          ("Poisoner", "TeaLady"))
-        self.assertEqual(deal.poisoned_by.get(3), 5)
-        self.assertEqual(deal.poisoned.get(3), 0)
-        self.assertIn("N3", st.died_at(5))
-        # Her neighbour is executed on day 3 and walks away.
-        self.assertEqual(st.executions.get(3), 7)
-        self.assertIsNone(st.execution_death(3))
+        self.assertEqual(deal.poisoned_by.get(2), 5)
+        self.assertEqual(deal.poisoned.get(2), 0)
+        self.assertIn("N2", st.died_at(5))
+        self.assertIn(0, simulate.droisoned_at(deal, 2))
+        self.assertNotIn(0, simulate.droisoned_at(deal, 2, by_day=True))
         self.assertIsNotNone(S.explanation_cost(deal.world(), st))
 
 

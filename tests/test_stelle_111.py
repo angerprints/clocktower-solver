@@ -27,7 +27,8 @@ found under it: 636 for the Goon (night 4), 34215 for the Acrobat (a
 Snake Charmer swaps with the Vortox, night 2), 556 for the Lleech (night
 3), and 3438 for the line left behind: a Snake Charmer swaps with a
 Lleech the Scarlet Woman became, and two nights later the Pit-Hag makes
-the good seat it left a Fang Gu.
+the good seat it left a Fang Gu. Since 16.12.2026 (Patrick's table
+behaviour) the Goon's game is 7033; 636 plays another.
 """
 import json
 import pathlib
@@ -90,7 +91,7 @@ def walked(deal, heard, night):
 class ThePitHagChoosesTheGoon(SolverTest):
 
     def test_it_makes_nothing(self):
-        deal, heard, _st = game(636, HP)
+        deal, heard, _st = game(7033, HP)
         self.assertEqual(deal.goon_first.get(4, (None,))[0],
                          deal.roles.index("PitHag"))
         self.assertFalse([c for c in deal.changes if c[0] == "N4"])
@@ -98,7 +99,7 @@ class ThePitHagChoosesTheGoon(SolverTest):
                           and type(r).__name__ == "PitHagChoice"])
 
     def test_both_walks_agree(self):
-        deal, heard, _st = game(636, HP)
+        deal, heard, _st = game(7033, HP)
         walk, sim = walked(deal, heard, 4)
         self.assertEqual(walk, sim)
 

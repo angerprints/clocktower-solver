@@ -5546,6 +5546,7 @@ def _execute(d, day, rng, allow_takeover=False):
         if rng.random() >= 0.8:
             return None
         victim = rng.choice(living)
+    victim = _the_town_leans_evil(d, day, victim, living, rng)
     # Executed — and whether that kills them is a separate question now.
     why = _walks_away(d, victim, day, rng)
     if why is not None:
@@ -5573,6 +5574,42 @@ def _execute(d, day, rng, allow_takeover=False):
             d.changes.append((phase, heir, d.roles[victim]))
             _alchemist_heir_stays_good(d, phase, heir, d.roles[victim])
     return victim
+
+
+# How much more often than chance the town's execution finds an evil
+# player (Patrick, 14.12.2026: „etwas öfter“, 1.5). The vote alone hangs a
+# Minion 0.88 times as often as a good player (evil votes for evil less),
+# so the lean is 1.8: measured, a Minion then hangs 1.56 (Bad Moon Rising)
+# and 1.57 (Trouble Brewing) times as often as a good player.
+TOWN_FINDS_EVIL = 1.8
+
+
+def _the_town_leans_evil(d, day, victim, living, rng):
+    """A table hangs evil a little more often than chance (14.12.2026).
+
+    The day's vote chose `victim`. Taken over that, an evil player among
+    those the town could execute goes up instead, often enough that each
+    evil player is TOWN_FINDS_EVIL times as likely to hang as each good
+    one. It counts as nominated by whoever nominated the vote's choice.
+    Drawn from a stream of its own, seeded from the game's (ints only).
+    """
+    phase = f"E{day}"
+    evil = [p for p in living if d.side_at(p, phase) != "good"]
+    good = [p for p in living if p not in evil]
+    if not evil or not good or victim in evil:
+        return victim
+    n = len(living)
+    base = len(evil) / n
+    want = TOWN_FINDS_EVIL * len(evil) / (TOWN_FINDS_EVIL * len(evil)
+                                          + len(good))
+    side = random.Random(hash((rng.getstate(), 13, day)))
+    if side.random() >= (want - base) / (1 - base):
+        return victim
+    instead = side.choice(evil)
+    named = d.nominated_by.setdefault(day, {})
+    if victim in named and instead not in named:
+        named[instead] = named[victim]
+    return instead
 
 
 def simulate(n, rng, nights=1):

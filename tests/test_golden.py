@@ -51,7 +51,10 @@ SCENARIOS = {
         # 17.11.2026: neither the 1 nor the 3 fits a table of good claims,
         # so inventing them costs 0.2 each, not 0.4 — the Empath is less
         # likely to be lying than before.
-        evil=[16.8, 16.8, 16.8, 18.9, 3.6, 18.9, 16.8, 45.6, 45.6],
+        # 16.12.2026: the Demon bluffs information at Patrick's table
+        # (`demon_bluff_odds`), so a seat claiming a character without
+        # any (Recluse, Saint) is less likely the lying Demon, the others more.
+        evil=[17.5, 17.5, 17.5, 19.7, 4.1, 19.7, 17.5, 43.3, 43.3],
     ),
     "a Slayer shot that landed": dict(
         state=lambda: game(9, claims=nine([
@@ -63,7 +66,10 @@ SCENARIOS = {
         # the Scarlet Woman to take over. The shot target is far less
         # likely to have been the Imp now, so the Recluse reading gains.
         worlds=300,
-        evil=[21.7, 21.7, 21.7, 21.7, 0.0, 21.7, 21.7, 10.0, 60.0],
+        # 16.12.2026: the Demon bluffs information at Patrick's table
+        # (`demon_bluff_odds`), so a seat claiming a character without
+        # any (Recluse, Saint) is less likely the lying Demon, the others more.
+        evil=[23.8, 23.8, 23.8, 23.8, 0.0, 23.8, 23.8, 3.5, 53.5],
     ),
     "a Virgin that triggered": dict(
         state=lambda: game(9, claims=nine([
@@ -72,7 +78,10 @@ SCENARIOS = {
             deaths={2: "E1"},
             infos=[VirginNomination(1, 0, nominator=2, triggered=True)]),
         worlds=315,
-        evil=[0.0, 23.2, 4.8, 23.2, 23.2, 23.2, 23.2, 39.7, 39.7],
+        # 16.12.2026: the Demon bluffs information at Patrick's table
+        # (`demon_bluff_odds`), so a seat claiming a character without
+        # any (Monk, Recluse, Saint) is less likely the lying Demon, the others more.
+        evil=[0.0, 27.9, 3.5, 27.9, 14.2, 27.9, 27.9, 35.4, 35.4],
     ),
     "a night kill, an execution and an Undertaker reading": dict(
         state=lambda: game(9, deaths={3: "N2", 8: "E1"},
@@ -91,7 +100,10 @@ SCENARIOS = {
         # 17.11.2026: the executed seat did not claim the Spy, so the
         # reading does not fit the claims and costs 0.2 made up — the
         # Undertaker looks truer.
-        evil=[19.0, 19.0, 19.0, 0.2, 19.0, 19.0, 10.0, 16.6, 78.4],
+        # 16.12.2026: the Demon bluffs information at Patrick's table
+        # (`demon_bluff_odds`), so a seat claiming a character without
+        # any (Recluse, Saint) is less likely the lying Demon, the others more.
+        evil=[19.3, 19.3, 19.3, 0.1, 19.3, 19.3, 9.3, 11.9, 82.3],
     ),
     "soft claims and a social read": dict(
         state=lambda: game(7, claims={0: "Washerwoman", 1: "Librarian",
@@ -101,7 +113,11 @@ SCENARIOS = {
         # Moved with the bag weight (14.11.2026): the two seats without a
         # Townsfolk claim may hold Outsiders, and a bag with more Outsiders
         # has fewer ways to be drawn, so those worlds count a little more.
-        evil=[35.5, 35.5, 35.5, 35.5, 35.5, 15.8, 6.6],
+        # 16.12.2026: the Demon bluffs information at Patrick's table
+        # (`demon_bluff_odds`), so a seat claiming a character without
+        # any is less likely the lying Demon, the others more. Here the five
+        # claims all have information, so the two silent seats lose.
+        evil=[36.3, 36.3, 36.3, 36.3, 36.3, 13.1, 5.5],
     ),
 }
 
