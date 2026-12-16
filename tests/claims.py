@@ -310,8 +310,7 @@ def heard_by_table(heard, notes):
     the whole table saw (`hard`) stay: a Slayer's shot is not the
     shooter's to hide.
     """
-    quiet = {seat for seat, why in notes.items()
-             if "for no reason" in why or _mad_along(why)}
+    quiet = {seat for seat, why in notes.items() if "for no reason" in why}
     return [row for row in heard
             if getattr(row, "player", None) not in quiet or row.hard()]
 
@@ -354,8 +353,10 @@ def bluffers(deal, notes):
 
 def _mad_along(why):
     """A good player the Cerenovus made mad, playing along (14.12.2026):
-    since 16.12.2026 it keeps its own readings back and makes up those of
-    the character it claims, like a bluffer (Patrick, I)."""
+    since 16.12.2026 it makes up the readings of the character it claims,
+    like a bluffer (Patrick, I). What it was told before stays on the
+    table: it said so in the open on the days before (keeping it back lost
+    a Philosopher's choice, SV seed 16)."""
     return "mad about being the" in why and why.endswith("(Cerenovus)")
 
 
