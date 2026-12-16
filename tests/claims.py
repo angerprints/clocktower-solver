@@ -66,28 +66,10 @@ def _pool(deal, script=None):
 
 
 # How often the Demon bluffs a character with information when one of its
-# bluffs has some (Patrick, 14.12.2026).
-DEMON_TAKES_INFO = 0.7
-
-
-def _info_characters():
-    """Good characters the Storyteller tells something: those with a
-    reading of their own (`source_role` of a row that is no choice)."""
-    import inspect
-    import botc.info as I
-    out = set()
-    for cls in vars(I).values():
-        if inspect.isclass(cls) and issubclass(cls, I.Info) \
-                and cls is not I.Info:
-            role = getattr(cls, "source_role", None)
-            if role and not getattr(cls, "is_a_choice", False) \
-                    and TEAM.get(role) in ("townsfolk", "outsider"):
-                out.add(role)
-    # Rows that tell the town something, not the player.
-    return out - {"Banshee", "Golem", "PlagueDoctor", "Alchemist"}
-
-
-INFO_CHARACTERS = frozenset(_info_characters())
+# bluffs has some, and which those are: the solver's, so both agree
+# (Patrick, 14.12.2026).
+from botc.solver import DEMON_TAKES_INFO, info_characters  # noqa: E402
+INFO_CHARACTERS = info_characters()
 
 
 def bluffs_for(deal, rng, count=3, script=None):

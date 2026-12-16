@@ -31,6 +31,10 @@ export const PRIORS = {
   // Evil is handed bluffs drawn from characters that are NOT in play, and
   // the team knows each other, so a clean bluff collides with nothing.
   BLUFF_COLLISION_PENALTY: 0.3,
+  // At Patrick's table the Demon bluffs a character with information when
+  // one of its bluffs has some, this often (14.12.2026). See solver.py
+  // `demon_bluff_odds`.
+  DEMON_TAKES_INFO: 0.7,
 
   // Each point of social read multiplies the odds of that seat being evil.
   READ_ODDS_STEP: 2.0,
@@ -112,6 +116,7 @@ export const PRIOR_RANGES = {
   DEMON_POISONED_PENALTY: [0.02, 0.15],
   READ_ODDS_STEP: [1.5, 3.0],
   BAG_PRIOR_POWER: [0.0, 1.0],
+  DEMON_TAKES_INFO: [0.4, 0.9],
 };
 
 /** Run something with one prior moved, and put it back afterwards. */

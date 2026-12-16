@@ -113,6 +113,13 @@ CERENOVUS_MADNESS_PENALTY = 0.25
 # neither is the default, so those worlds are discounted once per bluff.
 BLUFF_COLLISION_PENALTY = 0.3
 
+# At Patrick's table the Demon bluffs a character with information when one
+# of its three bluffs has some, this often; its Minions bluff whatever is
+# left (14.12.2026). A lying Demon's claim of such a character is that much
+# likelier than any liar's, any other claim that much less (see
+# `demon_bluff_odds`).
+DEMON_TAKES_INFO = 0.7
+
 # Each point of social read multiplies the odds of that seat being evil.
 READ_ODDS_STEP = 2.0
 
@@ -11091,6 +11098,9 @@ def prior_weight(world, state):
                 claim = state.dealt_claims().get(p)
                 if claim and (in_play(world, claim) or bluffs[claim] > 1):
                     w *= BLUFF_COLLISION_PENALTY
+                if claim and TEAM[world.roles[p]] == "demon":
+                    info, other = demon_bluff_odds(state.script)
+                    w *= info if claim in info_characters() else other
         step = reads.get(p, 0)
         if step and evil:
             w *= READ_ODDS_STEP ** step
@@ -11104,6 +11114,46 @@ def prior_weight(world, state):
         if is_evil(world.roles[p]):
             w *= night_death_factor(int(phase[1:]))
     return w * bag_weight(world, state)
+
+
+_INFO_CHARACTERS = None
+
+
+def info_characters():
+    """Good characters the Storyteller tells something: those with a
+    reading of their own (`source_role` of a row that is no choice), less
+    the four whose rows tell the town rather than the player."""
+    global _INFO_CHARACTERS
+    if _INFO_CHARACTERS is None:
+        import inspect
+        from . import info as info_rows
+        out = set()
+        for cls in vars(info_rows).values():
+            if inspect.isclass(cls) and issubclass(cls, info_rows.Info) \
+                    and cls is not info_rows.Info:
+                role = getattr(cls, "source_role", None)
+                if role and not getattr(cls, "is_a_choice", False) \
+                        and TEAM.get(role) in ("townsfolk", "outsider"):
+                    out.add(role)
+        _INFO_CHARACTERS = frozenset(
+            out - {"Banshee", "Golem", "PlagueDoctor", "Alchemist"})
+    return _INFO_CHARACTERS
+
+
+def demon_bluff_odds(script):
+    """(info, other): what a lying Demon's claim multiplies a world by
+    (Patrick, 15.12.2026). Of the script's good characters a share q has
+    information; one of three bluffs has some with 1-(1-q)^3, and the Demon
+    takes it at the table's rate. Otherwise it claims like any liar, who
+    claims such a character with q."""
+    good = list(script.townsfolk) + list(script.outsiders)
+    if not good or not DEMON_TAKES_INFO:
+        return 1.0, 1.0
+    q = sum(g in info_characters() for g in good) / len(good)
+    if not q:
+        return 1.0, 1.0
+    takes = DEMON_TAKES_INFO * (1 - (1 - q) ** 3)
+    return takes / q + 1 - takes, 1 - takes
 
 
 def bag_weight(world, state):
@@ -11771,6 +11821,7 @@ PRIOR_RANGES = {
     "DEMON_POISONED_PENALTY": (0.02, 0.15),
     "READ_ODDS_STEP": (1.5, 3.0),
     "BAG_PRIOR_POWER": (0.0, 1.0),
+    "DEMON_TAKES_INFO": (0.4, 0.9),
 }
 
 _HERE = sys.modules[__name__]
