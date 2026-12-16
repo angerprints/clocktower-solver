@@ -209,7 +209,8 @@ def claims_for(deal, rng, script=None):
         along = getattr(deal, "mad_along", {}).get(last)
         if along is not None and along[0] == seat:
             claims[seat] = along[1]
-            notes[seat] = f"the {role}, mad about being the {along[1]}"
+            notes[seat] = (f"the {role}, mad about being the {along[1]} "
+                           f"(Cerenovus)")
             continue
 
         # A Mutant never says it is an Outsider: it might be executed
@@ -344,9 +345,19 @@ def bluffers(deal, notes):
             # what it would make up could contradict what it was told.
             continue
         if ("bluffing" in why or "double-claiming" in why
-                or "it was handed first" in why or "for no reason" in why):
+                or "it was handed first" in why or "for no reason" in why
+                or _mad_along(why)):
             out.append(seat)
     return sorted(out)
+
+
+def _mad_along(why):
+    """A good player the Cerenovus made mad, playing along (14.12.2026):
+    since 16.12.2026 it makes up the readings of the character it claims,
+    like a bluffer (Patrick, I). What it was told before stays on the
+    table: it said so in the open on the days before (keeping it back lost
+    a Philosopher's choice, SV seed 16)."""
+    return "mad about being the" in why and why.endswith("(Cerenovus)")
 
 
 def _claims_its_own(why):
