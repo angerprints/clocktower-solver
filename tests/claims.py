@@ -346,7 +346,7 @@ def bluffers(deal, notes):
             continue
         if ("bluffing" in why or "double-claiming" in why
                 or "it was handed first" in why or "for no reason" in why
-                or _mad_along(why)):
+                or _mad_along(why) or _mad_pixie(why)):
             out.append(seat)
     return sorted(out)
 
@@ -358,6 +358,13 @@ def _mad_along(why):
     table: it said so in the open on the days before (keeping it back lost
     a Philosopher's choice, SV seed 16)."""
     return "mad about being the" in why and why.endswith("(Cerenovus)")
+
+
+def _mad_pixie(why):
+    """A Pixie mad about the Townsfolk it was shown: since 22.12.2026 it
+    makes up that character's readings like a bluffer too (Patrick, L),
+    until it has the ability itself (`simulate._pixie_gain`)."""
+    return why.startswith("the Pixie, mad about being the ")
 
 
 def _claims_its_own(why):
@@ -429,10 +436,16 @@ def bluffed_rows(deal, claims, notes, last_night, rng):
     cw.red_herring = rng.choice(good) if good else None
     framed = {}
     out = []
+    # A mad Pixie that has its Townsfolk's ability is told for real from
+    # that night on; it makes up only the nights before.
+    gained = {seat: S._pixie_gain(deal, seat) for seat in liars
+              if deal.roles[seat] == "Pixie"}
     for night in range(1, last_night + 1):
         for seat in liars:
             role = claims.get(seat)
             if role is None:
+                continue
+            if gained.get(seat) and night >= gained[seat][1]:
                 continue
             died = deal.deaths.get(seat)
             if died is not None and S._died_before(deal, seat, night):
