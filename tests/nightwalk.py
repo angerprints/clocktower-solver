@@ -904,6 +904,13 @@ def hidden_from(deal, night, heard):
             and deal.role_at(gooned[0], f"N{night}") == "PitHag":
         out[("pithag_goon", night)] = gooned[1]
 
+    # The character a Courtier named. The walk has read this key since it
+    # learned the Courtier and nothing filled it, so a Courtier naming the
+    # Goon was never its first chooser (22.12.2026, seed 599 of the ninth
+    # script on Bad Moon Rising, 6 nights).
+    named = row("CourtierChoice")
+    if named:
+        out[("courtier", night)] = named[0].role
     guess = row("GamblerGuess")
     if guess:
         out[("gambler", night)] = (guess[0].target, guess[0].role)
@@ -1024,7 +1031,11 @@ TAKEN_ACTS = ("Sailor", "Innkeeper", "Monk", "Exorcist",
               # Group 3: the ones that disturb (13.10.2026).
               "Preacher",
               # Group 4: character and side (13.10.2026).
-              "Huntsman", "Professor")
+              "Huntsman", "Professor",
+              # A Lunatic's pick, for the Goon: a Philosopher that took
+              # it points as well (22.12.2026, seed 739 of the ninth
+              # script on Bad Moon Rising, 6 nights).
+              "Lunatic")
 
 
 # What a Hermit acts as in the night (07.11.2026): the Outsiders the walk
