@@ -16,7 +16,7 @@ for seed in range(start, start + N):
     n = [7, 8, 9, 10, 11][seed % 5]
     rng = random.Random(seed); d, h = simulate.play(n, rng, nights=nights, script=sc)
     cl, wk, _ = C.claims_for(d, rng, script=sc)
-    last = min(nights, d.game_ends_after or nights)
+    last = min(nights, d.game_ends_after or nights, d.nights_played)
     quiet = {k for k in range(2, last + 1) if not d.died_on(f"N{k}")}
     w = d.world()
     def state(**extra):

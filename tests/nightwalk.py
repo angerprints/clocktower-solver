@@ -161,6 +161,13 @@ class Night:
         if target is not None:
             self.droisoned.discard(target)
             self.log.append((slot, "sober", target, "changed"))
+        # A Poisoner made something else: its pick is sober from here — a
+        # Fang Gu it poisoned at 160, its Poisoner a Lycanthrope at 280,
+        # kills at 440 (22.12.2026, gate seed 6758).
+        target = self.__dict__.get("poisoned_by_seat", {}).pop(seat, None)
+        if target is not None:
+            self.droisoned.discard(target)
+            self.log.append((slot, "sober", target, "changed"))
         # And one it chose tonight that was handed in as drunk from the
         # start but sober by the end: a Sailor's or an Innkeeper's drunk
         # the record keeps for the whole night (`hidden_from`).
@@ -188,6 +195,12 @@ class Night:
                  if r == why and p in self.alive), None)
             if source is not None:
                 self.made_drunk[source] = seat
+        # A Poisoner's pick ends if the Poisoner is made something else
+        # later tonight (`lets_go`) — not if it is merely droisoned, as
+        # the simulator has it.
+        if why == "Poisoner" and by is not None \
+                and seat not in self.droisoned:
+            self.__dict__.setdefault("poisoned_by_seat", {})[by] = seat
         self.droisoned.add(seat)
         self.log.append((slot, "droisoned", seat, why))
 
@@ -448,6 +461,19 @@ def hidden_from(deal, night, heard):
     preached_tonight = {t for _p, t, since in getattr(deal, "preached", ())
                         if since == night}
     derives |= preached_tonight
+    # And whoever a Sailor or an Innkeeper drunk tonight: the walk places
+    # that at their turns. Handed over as standing, a Goon the Innkeeper
+    # drunk at 180 was drunk already when the Sailor chose it at 120, and
+    # did not answer (Stelle 46, 22.12.2026, seed 2084 of the sixth
+    # script on Bad Moon Rising). Not if something else droisons it.
+    # Only a Goon: elsewhere the walk is handed these as standing and
+    # that holds (measured: handing them all over broke 30 nights).
+    own_drunks = {got for key in ("InnkeeperDrunk", "SailorDrunk")
+                  for got in simulate._choices(deal, key, night).values()
+                  if deal.role_at(got, f"N{night}") == "Goon"}
+    if own_drunks:
+        derives |= own_drunks - set(simulate.droisoned_at(
+            deal, night, _without_their_drunks=True))
     # The Pukka's fresh poison is the walk's own to place, at its slot —
     # so it is asked for with that token lifted, rather than subtracted
     # afterwards: a Gambler the Courtier had already made drunk was
@@ -468,6 +494,8 @@ def hidden_from(deal, night, heard):
         standing = set(simulate.droisoned_at(deal, night)) - derives
         gooned = getattr(deal, "goon_first", {}).pop(night, None)
         more = getattr(deal, "goon_more", {}).pop(night, None)
+        rested = set()
+        gooned_by = gooned[0] if gooned else (more[0][0] if more else None)
         if gooned is not None or more:
             try:
                 now = simulate.droisoned_at(deal, night)
@@ -475,6 +503,18 @@ def hidden_from(deal, night, heard):
                         + (more or []):
                     if who not in now:
                         standing.discard(who)
+                # And what the Goon's drunk *rests* from its chooser's
+                # turn on: a Lleech that attacks the Goon at 510 stops
+                # poisoning its host there, not as the night began — the
+                # host, a Lycanthrope, was still poisoned at 360 (gate of
+                # the own scripts, 22.12.2026, seed 1402). Only what stood
+                # from last night; tonight's own picks stay prevented.
+                if night > 1:
+                    rested = (set(now) - standing - {
+                        who for who, _g in ([gooned] if gooned else [])
+                        + (more or [])}) \
+                        & set(simulate.droisoned_at(deal, night - 1)) \
+                        - derives
             finally:
                 if gooned is not None:
                     deal.goon_first[night] = gooned
@@ -510,7 +550,7 @@ def hidden_from(deal, night, heard):
     began = _droisoned_as_the_night_began(deal, night) - derives
     ended = set(simulate.droisoned_at(deal, night)) - derives
     later, lifted = ended - began, began - ended
-    standing = (standing - later) | lifted
+    standing = (standing - later) | lifted | (rested - ended)
     # Whoever the Pukka's token came due for carried it as the night
     # began, whatever the board looked like with tonight's changes put
     # aside: a Snake Charmer that swapped into the Pukka tonight leaves no
@@ -525,6 +565,9 @@ def hidden_from(deal, night, heard):
         out[("standing_later", night)] = later
     if lifted:
         out[("standing_lifted", night)] = lifted
+    # Lifted at the turn of the Goon's chooser (see `rested`).
+    if rested - ended and gooned_by is not None:
+        out[("goon_rests", night)] = {gooned_by: rested - ended}
     # A Philosopher back from the dead is a new one that has not chosen:
     # from the night it returned it has nothing (Stelle 69, Weg 1). Dead
     # until then that night, it had nothing to use before either.
@@ -1102,6 +1145,7 @@ def walk(deal, night, hidden):
     state.red_herring = hidden.get("red_herring")
     state.demon_voted = hidden.get(("demon_voted", night))
     state.minion_nominated = hidden.get(("minion_nominated", night))
+    state.goon_rests = hidden.get(("goon_rests", night)) or {}
 
     field = "first_night" if night == 1 else "other_night"
     # What became droisoned in the course of tonight, and what stopped
@@ -1390,7 +1434,7 @@ def walk(deal, night, hidden):
                 if not state.working(seat):
                     continue      # drunk already, or by the Goon just now
                 if state.working(seat):
-                    state.droison(target, slot, "Poisoner")
+                    state.droison(target, slot, "Poisoner", by=seat)
 
             elif role == "Sailor":
                 target = _by_seat(hidden, "sailor", night, seat)
@@ -1853,6 +1897,8 @@ def walk(deal, night, hidden):
                     if target in stops_being_droisoned:
                         state.droisoned.discard(target)
                         stops_being_droisoned.discard(target)
+                    if "NoDashii" in state.roles.values():
+                        _no_dashii_neighbours(state, becomes_droisoned, slot)
                     # A Philosopher made something else gives up what it
                     # took, and the one it made drunk for it is sober from
                     # here — a Fool sober again at 280 lives through the
@@ -2466,6 +2512,34 @@ def _grandmother_grieves(state, victim, slot, hidden, night):
         state.kill(seat, slot, "grief")
 
 
+def _no_dashii_neighbours(state, becomes, slot):
+    """A No Dashii's two nearest Townsfolk, asked again mid-night.
+
+    Something just changed who sits where as what — a Snake Charmer's
+    swap, a Pit-Hag's new character beside it — and the poison goes to
+    the new nearest from here, not from the Sweetheart's slot (22.12.2026,
+    seed 7391: a Banshee beside the No Dashii made an Evil Twin at 280,
+    and the Fool beyond her was poisoned when the Demon came at 450).
+    Only seats the simulator also has changing tonight are touched.
+    """
+    n = len(state.roles)
+    near = set()
+    for seat, role in state.roles.items():
+        if role != "NoDashii" or seat not in state.alive:
+            continue
+        for step in (-1, 1):
+            for k in range(1, n):
+                p = (seat + step * k) % n
+                if p not in state.alive:
+                    continue
+                if CHARACTERS[state.roles[p]].team == "townsfolk":
+                    near.add(p)
+                    break
+    for p in near & becomes:
+        state.droison(p, slot, "NoDashii")
+        becomes.discard(p)
+
+
 def _goon_answers(state, chooser, target, slot):
     """If that was a Goon, and the first to choose it, it turns.
 
@@ -2490,6 +2564,9 @@ def _goon_answers(state, chooser, target, slot):
         state.sides[target] = state.sides[chooser]
     state.droison(chooser, slot, "Goon")
     state.log.append((slot, "turned", target, state.sides[chooser]))
+    # What the chooser kept poisoned from last night rests from here.
+    for seat in (getattr(state, "goon_rests", None) or {}).get(chooser, ()):
+        state.droisoned.discard(seat)
 
 
 

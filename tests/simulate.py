@@ -1454,6 +1454,22 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         # guard was still `None`, so it always said no and the Innkeeper
         # protected nobody. The rule was right and the moment was wrong.
         heard += early_choices(d, night, rng)
+        # The Sailor chooses at 120, the Poisoner at 160 — but here the
+        # Poisoner picked first. A Poisoner the Sailor drunk had no
+        # ability by its turn, and its pick does nothing; the Sailor is
+        # asked as it stood before that pick (22.12.2026, gate seed 7870,
+        # and the Poisoner half of Stelle 50). The dice stay as they were.
+        sd = d.sailor_drunk.get(night)
+        if sd is not None and d.poisoned.get(night) is not None \
+                and d.poisoned_by.get(night) == sd:
+            pick = d.poisoned.pop(night)
+            sailors = [c for c, got in _choices(d, "SailorDrunk",
+                                                night).items() if got == sd]
+            if not sailors or any(
+                    _answering(d, c, "Sailor", f"N{night}")
+                    in droisoned_at(d, night, _without_their_drunks=True)
+                    for c in sailors):
+                d.poisoned[night] = pick
         if sermon_only and d.sailor_drunk.get(night) is not None \
                 and not any(t == poisoner and p != d.sailor_drunk[night]
                             and since <= night
@@ -1675,6 +1691,11 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
             # and nobody is brought back into a game that is over.
             if not _evil_has_won(d, f"N{night}"):
                 _professor_raises(d, night, rng)
+            # The Tinker at 700, the Moonchild at 710: a Tinker the
+            # Innkeeper guards is still guarded when it may go, even if
+            # the Moonchild then takes that Innkeeper (Stelle 51,
+            # 22.12.2026; it was the other way round).
+            _tinker_may_go(d, night, rng)
             _moonchild_takes_one(d, night, heard, rng)
             if getattr(d, "moon_ended", None):
                 d.ended_at, d.ended_why = d.moon_ended, "moonchild"
@@ -1682,7 +1703,6 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
                 break
             if d.hatted:
                 _tea_after_a_death_tonight(d, night, rng, "Moonchild")
-            _tinker_may_go(d, night, rng)
 
             _acrobat_may_fall(d, night, heard, rng)
 
@@ -6840,6 +6860,12 @@ def _demon_kills(d, night, rng):
         if target == guarded:
             return None
         tried.append(target)
+        # An Exorcist's Demon does not wake, so it chooses nobody — not
+        # the Goon either (22.12.2026, gate seed 7609: an exorcised Lleech
+        # turned the Goon, went drunk and let its host's poison rest).
+        # The aim stays on the record, as before, for the dice.
+        if _exorcised(d, night):
+            return None
         # The Goon, chosen first, makes it drunk on the spot: this kill
         # fails, and so does every other it makes tonight.
         if _the_goon_answers(d, night, demon, target) \
@@ -7976,10 +8002,20 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
     # lands later in the night — the Pukka's pick tonight, a Widow's or a
     # Courtier's chosen tonight, a Lleech's host on the first night.
     known = frozenset()
+    known_by = {}
     if not _without_their_drunks and (_choices(d, "InnkeeperDrunk", night)
                                       or _choices(d, "SailorDrunk", night)):
         known = frozenset(droisoned_at(d, night, by_day,
                                        _without_their_drunks=True))
+        # The Sailor at 120 chooses before the Innkeeper at 180: what it
+        # drunk is already so when the Innkeeper chooses. A Pukka the
+        # Sailor drunk has its poison on the Innkeeper resting by then,
+        # and the Innkeeper's drunk lands (22.12.2026, seed 1277 of the
+        # Wraith script on Bad Moon Rising).
+        if _choices(d, "InnkeeperDrunk", night) \
+                and _choices(d, "SailorDrunk", night):
+            known_by["Innkeeper"] = frozenset(droisoned_at(
+                d, night, by_day, _without_their_drunks="Innkeeper"))
 
     # Handed the wrong token: wrong every night of the game. Not a Hermit:
     # its Outsider abilities work, and what it is told as the one it
@@ -8082,8 +8118,11 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
     # (13.10.2026).
     for role, key in (("Innkeeper", "InnkeeperDrunk"),
                       ("Sailor", "SailorDrunk")):
-        if _without_their_drunks:
+        if _without_their_drunks is True:
             break
+        if _without_their_drunks == role:
+            continue
+        before_it = known_by.get(role, known)
         for chooser, got in _choices(d, key, night).items():
             holder = _answering(d, chooser, role, phase)
             # Killed later that night, it leaves its drunk sober for the
@@ -8099,7 +8138,7 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
             # did.
             if holder is not None and holder in living \
                     and holder not in out \
-                    and (holder == got or holder not in known) \
+                    and (holder == got or holder not in before_it) \
                     and not _drunk_by_its_philosopher(d, holder, role,
                                                       phase):
                 out.add(got)

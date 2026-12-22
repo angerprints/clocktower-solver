@@ -105,7 +105,8 @@ for seed in range(start, start + N):
     # walk then counted its choices as untold; 22.12.2026).
     grim = heard
     heard = C.told_table(deal, heard, claims, notes,
-                         min(nights, deal.game_ends_after or nights), seed)
+                         min(nights, deal.game_ends_after or nights,
+                             deal.nights_played), seed)
 
     def cost(said):
         state = GameState(n_players=n, script=script, claims=claims,
