@@ -596,7 +596,7 @@ class Deal:
                 out.append((phase_index(f"D{day}"), f"{code}{day}"))
         return [code for _at, code in sorted(out)]
 
-    def working(self, seat, night, by_day=False, before=None):
+    def working(self, seat, night, by_day=False):
         """Is this seat's ability actually doing anything tonight?
 
         `by_day` asks about the day that follows instead. A night and its
@@ -631,7 +631,7 @@ class Deal:
         if self.philosophies.get(seat) == "Drunk" \
                 and self.role_at(seat, phase) == "Philosopher":
             return False
-        return seat not in droisoned_at(self, night, by_day, before=before)
+        return seat not in droisoned_at(self, night, by_day)
 
 
 def deal(n, rng, script=None, told=None):
@@ -2267,7 +2267,7 @@ def _assassin_strikes(d, night, rng):
         target = rng.choice(targets)
         d.assassin_chose[alch] = night
         d.alch_kills[night] = (alch, target)
-        if d.working(alch, night, before=_slot("Assassin")):
+        if d.working(alch, night):
             d.deaths[target] = phase
     for seat in range(d.n):
         if seat in d.assassin_chose \
@@ -2279,7 +2279,7 @@ def _assassin_strikes(d, night, rng):
         target = rng.choice(targets)
         d.assassin_chose[seat] = night
         d.assassin_aimed[night] = target
-        able = d.working(seat, night, before=_slot("Assassin"))
+        able = d.working(seat, night)
         _the_goon_answers(d, night, seat, target)
         if able:
             d.deaths[target] = phase
@@ -2321,7 +2321,7 @@ def _godfather_kills(d, night, rng):
             continue
         target = rng.choice(targets)
         d.alch_gf_kills[night] = (alch, target)
-        if d.working(alch, night, before=_slot("Godfather")) \
+        if d.working(alch, night) \
                 and not _kept_alive_at_night(d, night, target):
             d.deaths[target] = phase
     for seat in range(d.n):
@@ -2333,7 +2333,7 @@ def _godfather_kills(d, night, rng):
         target = rng.choice(targets)
         d.godfather_aimed[night] = target
         if _the_goon_answers(d, night, seat, target) \
-                or not d.working(seat, night, before=_slot("Godfather")):
+                or not d.working(seat, night):
             continue
         if _kept_alive_by_a_tea_lady(d, target, phase) \
                 or _a_fool_shrugs_it_off(d, target, phase):
@@ -2377,7 +2377,7 @@ def _gossip_comes_true(d, night, rng):
         sober = _sober(d, seat, "Gossip", phase)
         if sober != seat and d.deaths.get(sober) is not None:
             continue
-        if not d.working(sober, night, before=_slot("Gossip")) \
+        if not d.working(sober, night) \
                 or rng.random() >= 0.3:
             continue
         demon = d.demon_at(phase)
@@ -7970,8 +7970,7 @@ def honest_info(d, night, rng):
     return out
 
 
-def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
-                 before=None):
+def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
     """Everybody whose ability is not working tonight, by any cause.
 
     Not just the Poisoner. Sects & Violets droisons four other ways and
@@ -7985,12 +7984,10 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
     the Poisoner made it say nought while a No Dashii was quietly
     poisoning two, and the solver rightly called the board impossible.
 
-    `before` is the slot of a turn asking in the middle of the night. A
-    Sweetheart that died tonight makes its player drunk at its own slot
-    on the sheet, after the Assassin, the Godfather, the Gossip and the
-    Barber — so those still act sober (22.12.2026, seed 207: an Assassin
-    beside a Sweetheart the Imp had just killed struck, and the simulator
-    had it drunk).
+    A Sweetheart drunks its player the moment it dies (Patrick,
+    22.12.2026): an Assassin beside a Sweetheart the Imp has just killed
+    is drunk at its turn. Asked during the night, `d.deaths` holds only
+    the deaths so far, so a turn before her death still reads her alive.
     """
     from botc.roles import TEAM
     phase = f"N{night}"
@@ -8225,9 +8222,6 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
             # A Philosopher that took it as well, and not a real one that
             # Philosopher had drunk when it died (13.10.2026).
             gone = d.deaths.get(seat)
-            if before is not None and gone == phase \
-                    and before < _slot("Sweetheart"):
-                continue
             if gone and phase_index(gone) <= phase_index(phase) \
                     and _falls_as(d, seat, "Sweetheart", gone):
                 # Somebody, and the Storyteller never says who — the

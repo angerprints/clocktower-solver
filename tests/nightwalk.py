@@ -220,6 +220,7 @@ class Night:
             self.died.add(seat)
             self.alive.discard(seat)
             self.log.append((slot, "died", seat, why))
+            self._a_sweetheart_falls(seat, slot)
             return
         if self._a_tea_lady_holds(seat):
             self.prevented.add(seat)
@@ -253,6 +254,15 @@ class Night:
         self.died.add(seat)
         self.alive.discard(seat)
         self.log.append((slot, "died", seat, why))
+        self._a_sweetheart_falls(seat, slot)
+
+    def _a_sweetheart_falls(self, seat, slot):
+        """A Sweetheart drunks its player the moment it dies (Patrick,
+        22.12.2026), not at its slot on the sheet: an Assassin beside a
+        Sweetheart the Imp has just killed is drunk at its own turn."""
+        drunk = (getattr(self, "sweetheart_drunk", None) or {}).get(seat)
+        if drunk is not None and drunk not in self.droisoned:
+            self.droison(drunk, slot, "Sweetheart")
 
     def _a_tea_lady_holds(self, seat):
         # Deaths that land together are asked about the table as it stood
@@ -551,6 +561,22 @@ def hidden_from(deal, night, heard):
     ended = set(simulate.droisoned_at(deal, night)) - derives
     later, lifted = ended - began, began - ended
     standing = (standing - later) | lifted | (rested - ended)
+    # Whom a Sweetheart dying tonight makes drunk: the walk places it at
+    # the moment of her death (Patrick, 22.12.2026). The simulator picks
+    # the seat after her.
+    sweet = {}
+    for seat in deal.died_on(phase):
+        if deal.role_at(seat, phase) == "Sweetheart" or (
+                deal.role_at(seat, phase) == "Philosopher"
+                and (getattr(deal, "philosophies", None) or {}).get(seat)
+                == "Sweetheart"):
+            drunk = (seat + 1) % deal.n
+            if drunk in later:
+                sweet[seat] = drunk
+    if sweet:
+        out_sweet = sweet
+    else:
+        out_sweet = None
     # Whoever the Pukka's token came due for carried it as the night
     # began, whatever the board looked like with tonight's changes put
     # aside: a Snake Charmer that swapped into the Pukka tonight leaves no
@@ -565,6 +591,8 @@ def hidden_from(deal, night, heard):
         out[("standing_later", night)] = later
     if lifted:
         out[("standing_lifted", night)] = lifted
+    if out_sweet:
+        out[("sweetheart_drunk", night)] = out_sweet
     # Lifted at the turn of the Goon's chooser (see `rested`).
     if rested - ended and gooned_by is not None:
         out[("goon_rests", night)] = {gooned_by: rested - ended}
@@ -1157,6 +1185,7 @@ def walk(deal, night, hidden):
     state.demon_voted = hidden.get(("demon_voted", night))
     state.minion_nominated = hidden.get(("minion_nominated", night))
     state.goon_rests = hidden.get(("goon_rests", night)) or {}
+    state.sweetheart_drunk = hidden.get(("sweetheart_drunk", night)) or {}
 
     field = "first_night" if night == 1 else "other_night"
     # What became droisoned in the course of tonight, and what stopped
