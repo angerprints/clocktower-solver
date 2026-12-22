@@ -100,6 +100,10 @@ for seed in range(start, start + N):
     claims, wakes, notes = C.claims_for(deal, rng, script=script)
     # The chaos liars keep quiet (15.11.2026, E Weg 1); the evil bluffers
     # report as their character would (16.11.2026, B Weg 1).
+    # The walk is the grimoire's: it gets what each seat was really told,
+    # not what the table heard (a chaos liar keeps its rows back, and the
+    # walk then counted its choices as untold; 22.12.2026).
+    grim = heard
     heard = C.told_table(deal, heard, claims, notes,
                          min(nights, deal.game_ends_after or nights), seed)
 
@@ -164,8 +168,8 @@ for seed in range(start, start + N):
     vortox = "Vortox" in deal.roles or any(
         became == "Vortox" for _at, _who, became in deal.changes)
     for night in range(1, played + 1):
-        hidden = nightwalk.hidden_from(deal, night, heard)
-        mine = [r for r in heard if r.night == night and is_new(r)]
+        hidden = nightwalk.hidden_from(deal, night, grim)
+        mine = [r for r in grim if r.night == night and is_new(r)]
         hidden[("asked", night)] = {
             **(hidden.get(("asked", night)) or {}),
             **{r.player: asked_of(r) for r in mine

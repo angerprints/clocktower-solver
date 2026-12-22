@@ -953,11 +953,20 @@ def _note_what_we_were_not_told(state, deal, roles, night, hidden):
         # With one other player left there is nobody to choose: an
         # Innkeeper needs two, an Exorcist somebody it did not name last
         # night, a Sailor somebody at all.
+        # Counted at its own turn: a seat a Shabaloth or a Professor
+        # brings back later in the night was not alive then (22.12.2026,
+        # seed 4720: three alive at the Witch's turn, a fourth back at
+        # the Shabaloth's).
+        turn = getattr(CHARACTERS[role], "first_night" if night == 1
+                       else "other_night", 0)
+        back_later = {entry[2] for entry in state.log
+                      if entry[1] == "raised" and entry[0] > turn}
+        living_then = (state.alive | state.died) - back_later
         if role in ("Innkeeper", "Exorcist", "Sailor") \
-                and len(state.alive | state.died) < 3:
+                and len(living_then) < 3:
             continue
         # "If just 3 players live, you lose this ability."
-        if role == "Witch" and len(state.alive | state.died) <= 3:
+        if role == "Witch" and len(living_then) <= 3:
             continue
         if hidden.get((key, night)) is None:
             state.untold.add(role)
@@ -1481,6 +1490,30 @@ def walk(deal, night, hidden):
                     if new in becomes_droisoned:
                         state.droison(new, slot, "Lleech")
                         becomes_droisoned.discard(new)
+                # And a No Dashii with its: the charmer's Townsfolk
+                # neighbours are poisoned from the swap, not from the
+                # Sweetheart's slot, and the old ones are sober — a Monk
+                # beside it guarded at its turn just after, poisoned
+                # (22.12.2026, seed 3229).
+                if became == "NoDashii":
+                    n = len(state.roles)
+
+                    def _nearest(at):
+                        near = set()
+                        for step in (-1, 1):
+                            for k in range(1, n):
+                                p = (at + step * k) % n
+                                if CHARACTERS[state.roles[p]].team \
+                                        == "townsfolk":
+                                    near.add(p)
+                                    break
+                        return near
+                    for p in _nearest(target) & stops_being_droisoned:
+                        state.droisoned.discard(p)
+                        stops_being_droisoned.discard(p)
+                    for p in _nearest(seat) & becomes_droisoned:
+                        state.droison(p, slot, "NoDashii")
+                        becomes_droisoned.discard(p)
 
             elif role == "Monk":
                 # Guards somebody from the Demon. Acts at 12, before every
@@ -1573,11 +1606,15 @@ def walk(deal, night, hidden):
                 target = _by_seat(hidden, "acrobat", night, seat)
                 if target is None or seat not in state.alive:
                     continue
-                if not state.working(seat):
-                    continue
+                # Droisoned, it still chooses — and is the first to choose a
+                # Goon, which turns it as it would any chooser (the rule
+                # the Assassin has); only its own ability does nothing
+                # (22.12.2026, seed 5689).
+                able = state.working(seat)
                 state.choose(seat, target, slot)
                 _goon_answers(state, seat, target, slot)
-                acrobats.append((seat, target))
+                if able:
+                    acrobats.append((seat, target))
 
             elif role == "Gossip":
                 # Said something in public yesterday, and if it was true a
@@ -1816,6 +1853,19 @@ def walk(deal, night, hidden):
                     if target in stops_being_droisoned:
                         state.droisoned.discard(target)
                         stops_being_droisoned.discard(target)
+                    # A Philosopher made something else gives up what it
+                    # took, and the one it made drunk for it is sober from
+                    # here — a Fool sober again at 280 lives through the
+                    # Shabaloth at 420 (22.12.2026, seed 3264). As for the
+                    # Summoner's, above.
+                    if was == "Philosopher":
+                        taken = state.gained.pop(target, None)
+                        if taken is not None:
+                            for p, held in state.roles.items():
+                                if held == taken \
+                                        and p in stops_being_droisoned:
+                                    state.droisoned.discard(p)
+                                    stops_being_droisoned.discard(p)
                     # A Lleech chooses its host as it is made, poisoned
                     # from here on — on a night whose deaths are the
                     # Storyteller's too, as the simulator has it (Stelle
