@@ -26,7 +26,7 @@ def game(seed, script=TB, nights=4):
     n = [7, 8, 9, 10][seed % 4]
     deal, heard = simulate.play(n, rng, nights=nights, script=script)
     claims, wakes, notes = C.claims_for(deal, rng, script=script)
-    last = min(nights, deal.game_ends_after or nights)
+    last = min(nights, deal.game_ends_after or nights, deal.nights_played)
     return n, deal, heard, claims, wakes, notes, last
 
 

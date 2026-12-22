@@ -596,7 +596,7 @@ class Deal:
                 out.append((phase_index(f"D{day}"), f"{code}{day}"))
         return [code for _at, code in sorted(out)]
 
-    def working(self, seat, night, by_day=False):
+    def working(self, seat, night, by_day=False, before=None):
         """Is this seat's ability actually doing anything tonight?
 
         `by_day` asks about the day that follows instead. A night and its
@@ -631,7 +631,7 @@ class Deal:
         if self.philosophies.get(seat) == "Drunk" \
                 and self.role_at(seat, phase) == "Philosopher":
             return False
-        return seat not in droisoned_at(self, night, by_day)
+        return seat not in droisoned_at(self, night, by_day, before=before)
 
 
 def deal(n, rng, script=None, told=None):
@@ -1399,12 +1399,20 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
             if others and d.working(alch, night):
                 d.alch_poisoned[night] = (alch, rng.choice(others))
                 break
-        if (poisoner is not None and poisoner in living
-                and (d.demon_at(f"N{night}") != poisoner
-                     or _babysits(d, poisoner, f"N{night}"))
-                and d.working(poisoner, night)):
+        may_poison = (poisoner is not None and poisoner in living
+                      and (d.demon_at(f"N{night}") != poisoner
+                           or _babysits(d, poisoner, f"N{night}")))
+        if may_poison and d.working(poisoner, night):
             d.poisoned[night] = rng.choice(living)
             d.poisoned_by[night] = poisoner
+        # Silenced by a sermon and nothing else? The Sailor at 120 may yet
+        # drunk that Preacher, before the Poisoner's turn at 160 — and a
+        # Minion is silenced only while its Preacher works. The Sailor
+        # chooses further down; asked again there (22.12.2026, seed 60).
+        sermon_only = may_poison and night > 1 \
+            and night not in d.poisoned \
+            and poisoner in _preached(d, night) \
+            and poisoner not in _droisoned_without_preaching(d, night)
         # The Storyteller's Poisoner and Widow, the Plague Doctor's gift
         # (28.10.2026): nothing stops them.
         if _st_has(d, "Poisoner"):
@@ -1446,6 +1454,32 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         # guard was still `None`, so it always said no and the Innkeeper
         # protected nobody. The rule was right and the moment was wrong.
         heard += early_choices(d, night, rng)
+        # The Sailor chooses at 120, the Poisoner at 160 — but here the
+        # Poisoner picked first. A Poisoner the Sailor drunk had no
+        # ability by its turn, and its pick does nothing; the Sailor is
+        # asked as it stood before that pick (22.12.2026, gate seed 7870,
+        # and the Poisoner half of Stelle 50). The dice stay as they were.
+        sd = d.sailor_drunk.get(night)
+        if sd is not None and d.poisoned.get(night) is not None \
+                and d.poisoned_by.get(night) == sd:
+            pick = d.poisoned.pop(night)
+            sailors = [c for c, got in _choices(d, "SailorDrunk",
+                                                night).items() if got == sd]
+            if not sailors or any(
+                    _answering(d, c, "Sailor", f"N{night}")
+                    in droisoned_at(d, night, _without_their_drunks=True)
+                    for c in sailors):
+                d.poisoned[night] = pick
+        if sermon_only and d.sailor_drunk.get(night) is not None \
+                and not any(t == poisoner and p != d.sailor_drunk[night]
+                            and since <= night
+                            and p in d.alive_at(f"N{night}")
+                            and _acts_as(d, p, "Preacher", f"N{night}")
+                            for p, t, since in d.preached) \
+                and any(t == poisoner and p == d.sailor_drunk[night]
+                        for p, t, _since in d.preached):
+            d.poisoned[night] = rng.choice(living)
+            d.poisoned_by[night] = poisoner
         _plague_fearmongers_choose(d, night, rng, heard)
         # A Lleech made since chooses its host tonight; the Harpy at 18
         # (27 the first night), before every Demon (11.10.2026).
@@ -1657,6 +1691,11 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
             # and nobody is brought back into a game that is over.
             if not _evil_has_won(d, f"N{night}"):
                 _professor_raises(d, night, rng)
+            # The Tinker at 700, the Moonchild at 710: a Tinker the
+            # Innkeeper guards is still guarded when it may go, even if
+            # the Moonchild then takes that Innkeeper (Stelle 51,
+            # 22.12.2026; it was the other way round).
+            _tinker_may_go(d, night, rng)
             _moonchild_takes_one(d, night, heard, rng)
             if getattr(d, "moon_ended", None):
                 d.ended_at, d.ended_why = d.moon_ended, "moonchild"
@@ -1664,7 +1703,6 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
                 break
             if d.hatted:
                 _tea_after_a_death_tonight(d, night, rng, "Moonchild")
-            _tinker_may_go(d, night, rng)
 
             _acrobat_may_fall(d, night, heard, rng)
 
@@ -2189,6 +2227,12 @@ def _good_and_standing(d, night, but=()):
             and d.side_at(p, phase) == "good"]
 
 
+def _slot(role):
+    """Where a character acts on a night after the first."""
+    from botc.catalogue import CHARACTERS
+    return getattr(CHARACTERS[role], "other_night", 0)
+
+
 def _assassin_strikes(d, night, rng):
     """Once a game, a player dies — "even if for some reason they could
     not". Nothing stops it: not a Tea Lady, not a sober Sailor, not a
@@ -2223,7 +2267,7 @@ def _assassin_strikes(d, night, rng):
         target = rng.choice(targets)
         d.assassin_chose[alch] = night
         d.alch_kills[night] = (alch, target)
-        if d.working(alch, night):
+        if d.working(alch, night, before=_slot("Assassin")):
             d.deaths[target] = phase
     for seat in range(d.n):
         if seat in d.assassin_chose \
@@ -2235,7 +2279,7 @@ def _assassin_strikes(d, night, rng):
         target = rng.choice(targets)
         d.assassin_chose[seat] = night
         d.assassin_aimed[night] = target
-        able = d.working(seat, night)
+        able = d.working(seat, night, before=_slot("Assassin"))
         _the_goon_answers(d, night, seat, target)
         if able:
             d.deaths[target] = phase
@@ -2277,7 +2321,7 @@ def _godfather_kills(d, night, rng):
             continue
         target = rng.choice(targets)
         d.alch_gf_kills[night] = (alch, target)
-        if d.working(alch, night) \
+        if d.working(alch, night, before=_slot("Godfather")) \
                 and not _kept_alive_at_night(d, night, target):
             d.deaths[target] = phase
     for seat in range(d.n):
@@ -2289,7 +2333,7 @@ def _godfather_kills(d, night, rng):
         target = rng.choice(targets)
         d.godfather_aimed[night] = target
         if _the_goon_answers(d, night, seat, target) \
-                or not d.working(seat, night):
+                or not d.working(seat, night, before=_slot("Godfather")):
             continue
         if _kept_alive_by_a_tea_lady(d, target, phase) \
                 or _a_fool_shrugs_it_off(d, target, phase):
@@ -2333,7 +2377,8 @@ def _gossip_comes_true(d, night, rng):
         sober = _sober(d, seat, "Gossip", phase)
         if sober != seat and d.deaths.get(sober) is not None:
             continue
-        if not d.working(sober, night) or rng.random() >= 0.3:
+        if not d.working(sober, night, before=_slot("Gossip")) \
+                or rng.random() >= 0.3:
             continue
         demon = d.demon_at(phase)
         able_to_die = [
@@ -2831,7 +2876,9 @@ def _acrobat_may_fall(d, night, heard, rng):
             continue
         if seat not in d.alive_at(phase):
             continue
-        if not d.working(seat, night):
+        if not d.working(seat, night) \
+                or not getattr(d, "acrobat_sober", {}).get((night, seat),
+                                                           True):
             continue                      # droisoned: it does not function
         # Made something else later tonight — a Pit-Hag at 16 — it has no
         # Acrobat's ability left to fall by (seed 108, 31.10.2026).
@@ -6813,6 +6860,12 @@ def _demon_kills(d, night, rng):
         if target == guarded:
             return None
         tried.append(target)
+        # An Exorcist's Demon does not wake, so it chooses nobody — not
+        # the Goon either (22.12.2026, gate seed 7609: an exorcised Lleech
+        # turned the Goon, went drunk and let its host's poison rest).
+        # The aim stays on the record, as before, for the dice.
+        if _exorcised(d, night):
+            return None
         # The Goon, chosen first, makes it drunk on the spot: this kill
         # fails, and so does every other it makes tonight.
         if _the_goon_answers(d, night, demon, target) \
@@ -7682,6 +7735,11 @@ def early_choices(d, night, rng):
                 row = AcrobatChoice(night, seat, target=rng.choice(others))
                 d.__dict__.setdefault("acrobat_picks", {})[
                     (night, seat)] = row
+                # Working as it picks? Droisoned then, the pick does
+                # nothing, even if a Snake Charmer's swap at 220 takes a
+                # Lleech's poison off it later (22.12.2026, seed 3558).
+                d.__dict__.setdefault("acrobat_sober", {})[
+                    (night, seat)] = d.working(seat, night)
                 _the_goon_answers(d, night, seat, row.target)
                 out.append(row)
             continue
@@ -7912,7 +7970,8 @@ def honest_info(d, night, rng):
     return out
 
 
-def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
+def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
+                 before=None):
     """Everybody whose ability is not working tonight, by any cause.
 
     Not just the Poisoner. Sects & Violets droisons four other ways and
@@ -7925,6 +7984,13 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
     deriving once rather than guessing at the call site. Counting only
     the Poisoner made it say nought while a No Dashii was quietly
     poisoning two, and the solver rightly called the board impossible.
+
+    `before` is the slot of a turn asking in the middle of the night. A
+    Sweetheart that died tonight makes its player drunk at its own slot
+    on the sheet, after the Assassin, the Godfather, the Gossip and the
+    Barber — so those still act sober (22.12.2026, seed 207: an Assassin
+    beside a Sweetheart the Imp had just killed struck, and the simulator
+    had it drunk).
     """
     from botc.roles import TEAM
     phase = f"N{night}"
@@ -7936,10 +8002,20 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
     # lands later in the night — the Pukka's pick tonight, a Widow's or a
     # Courtier's chosen tonight, a Lleech's host on the first night.
     known = frozenset()
+    known_by = {}
     if not _without_their_drunks and (_choices(d, "InnkeeperDrunk", night)
                                       or _choices(d, "SailorDrunk", night)):
         known = frozenset(droisoned_at(d, night, by_day,
                                        _without_their_drunks=True))
+        # The Sailor at 120 chooses before the Innkeeper at 180: what it
+        # drunk is already so when the Innkeeper chooses. A Pukka the
+        # Sailor drunk has its poison on the Innkeeper resting by then,
+        # and the Innkeeper's drunk lands (22.12.2026, seed 1277 of the
+        # Wraith script on Bad Moon Rising).
+        if _choices(d, "InnkeeperDrunk", night) \
+                and _choices(d, "SailorDrunk", night):
+            known_by["Innkeeper"] = frozenset(droisoned_at(
+                d, night, by_day, _without_their_drunks="Innkeeper"))
 
     # Handed the wrong token: wrong every night of the game. Not a Hermit:
     # its Outsider abilities work, and what it is told as the one it
@@ -8042,8 +8118,11 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
     # (13.10.2026).
     for role, key in (("Innkeeper", "InnkeeperDrunk"),
                       ("Sailor", "SailorDrunk")):
-        if _without_their_drunks:
+        if _without_their_drunks is True:
             break
+        if _without_their_drunks == role:
+            continue
+        before_it = known_by.get(role, known)
         for chooser, got in _choices(d, key, night).items():
             holder = _answering(d, chooser, role, phase)
             # Killed later that night, it leaves its drunk sober for the
@@ -8059,7 +8138,7 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
             # did.
             if holder is not None and holder in living \
                     and holder not in out \
-                    and (holder == got or holder not in known) \
+                    and (holder == got or holder not in before_it) \
                     and not _drunk_by_its_philosopher(d, holder, role,
                                                       phase):
                 out.add(got)
@@ -8146,6 +8225,9 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
             # A Philosopher that took it as well, and not a real one that
             # Philosopher had drunk when it died (13.10.2026).
             gone = d.deaths.get(seat)
+            if before is not None and gone == phase \
+                    and before < _slot("Sweetheart"):
+                continue
             if gone and phase_index(gone) <= phase_index(phase) \
                     and _falls_as(d, seat, "Sweetheart", gone):
                 # Somebody, and the Storyteller never says who — the

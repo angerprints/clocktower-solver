@@ -565,7 +565,10 @@ class TheNightWalkReplaysThem(SolverTest):
 # (claude/hauptziel-letzte3-lesarten.md, A Weg 1).
 # New on 16.12.2026: Patrick's table behaviour (the town hangs Minions
 # more often, the Demon bluffs information).
-BMR_SIXTY = "3dd9ba1c5a03db23"
+# New on 22.12.2026: night timing in the simulator (Sweetheart at its
+# slot, Tinker before Moonchild, the Sailor before the Poisoner and the
+# Innkeeper, an exorcised Demon chooses nobody; Stelle 121).
+BMR_SIXTY = "2647377677795a62"
 
 
 if __name__ == "__main__":

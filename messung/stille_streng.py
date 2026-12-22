@@ -210,7 +210,7 @@ for seed in range(first, last):
     n = [7, 8, 9, 10][seed % 4]
     d, h = simulate.play(n, rng, nights=nights, script=sc)
     cl, wk, notes = C.claims_for(d, rng, script=sc)
-    last_night = min(nights, d.game_ends_after or nights)
+    last_night = min(nights, d.game_ends_after or nights, d.nights_played)
     told = C.told_table(d, h, cl, notes, last_night, seed)
     st = GameState(n_players=n, script=sc, claims=cl, wakes=wk, infos=told,
                    votes=dict(d.votes), nominations=dict(d.nominations),

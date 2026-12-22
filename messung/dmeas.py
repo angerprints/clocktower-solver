@@ -31,7 +31,7 @@ for seed in range(first, last):
             lies.add("versteckt")
     # The evil bluffers report as their character would (16.11.2026, A and
     # B Weg 1, claude/hauptziel-bluff-lesarten.md).
-    last_night = min(nights, d.game_ends_after or nights)
+    last_night = min(nights, d.game_ends_after or nights, d.nights_played)
     told = C.told_table(d, h, cl, notes, last_night, seed)
     bluffed = len(told) - len(C.heard_by_table(h, notes))
     st = GameState(n_players=n, script=sc, claims=cl, wakes=wk,
