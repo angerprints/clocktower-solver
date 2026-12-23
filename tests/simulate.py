@@ -7839,6 +7839,18 @@ def early_choices(d, night, rng):
                                            apparent=d.phil_token[seat])
                     if made is not None:
                         out.append(made)
+    else:
+        # A Philosopher made later (Barber, Pit-Hag, Huntsman, tea party)
+        # chooses at its own place too, near the front of the night, not
+        # in the late pass after the kills: one that took the Tea Lady
+        # guards her neighbours from the Demon that same night (23.12.2026,
+        # seed 6472 of the mixed gate at 6 nights; Patrick's choice).
+        for seat in _in_night_order(d, night):
+            if before[seat] == "Philosopher" and seat not in d.philosophies \
+                    and seat in d.alive_at(f"N{night}"):
+                made = _for_role(d, seat, "Philosopher", night, rng)
+                if made is not None:
+                    out.append(made)
     for seat in _in_night_order(d, night):
         role = before[seat]
         # The Acrobat picks at its own turn: on the publisher's night
