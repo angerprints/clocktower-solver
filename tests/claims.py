@@ -211,6 +211,16 @@ def claims_for(deal, rng, script=None):
             claims[seat] = along[1]
             notes[seat] = (f"the {role}, mad about being the {along[1]} "
                            f"(Cerenovus)")
+            # Mad about what it really has — its own character, or the one
+            # a Philosopher took: no lie, so nothing to make up (23.12.2026,
+            # seed 971 of the Al-Hadikhia gate: a Philosopher that took the
+            # Savant invented Savant days, and the solver weighed them).
+            import simulate as _sim
+            if along[1] == role or _sim._took(deal, seat, along[1],
+                                              f"N{max(last, 1)}"):
+                notes[seat] = (f"the {role}, mad about being the "
+                               f"{along[1]}, which it has (Cerenovus, "
+                               f"honest)")
             continue
 
         # A Mutant never says it is an Outsider: it might be executed
@@ -310,7 +320,11 @@ def heard_by_table(heard, notes):
     the whole table saw (`hard`) stay: a Slayer's shot is not the
     shooter's to hide.
     """
-    quiet = {seat for seat, why in notes.items() if "for no reason" in why}
+    # Not one the dice gave its own character: no lie, nothing to keep
+    # back — a Gambler that kept its guess back left its death unexplained
+    # (23.12.2026, seed 2452 of the Al-Hadikhia gate).
+    quiet = {seat for seat, why in notes.items()
+             if "for no reason" in why and not _claims_its_own(why)}
     return [row for row in heard
             if getattr(row, "player", None) not in quiet or row.hard()]
 
