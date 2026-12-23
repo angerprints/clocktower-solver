@@ -1022,6 +1022,47 @@ def _al_hadikhia_answer(d, seat, night, alive, rng):
     return rng.random() < (0.8 if alive else 0.7)
 
 
+class _without_its_returns:
+    """The table as it stood before the Al-Hadikhia brought anyone back.
+
+    A Minion it raises acts from after its turn (Stelle 68, 23.12.2026):
+    a Xaan or a Widow back at 500 does not poison the Monk or the
+    Innkeeper guarding the others it named, nor the Al-Hadikhia itself.
+    The simulator reads the night as a whole, so while its answers are
+    settled the returns of tonight are put back as deaths.
+    """
+
+    def __init__(self, d, night):
+        self.d, self.phase = d, f"N{night}"
+
+    def __enter__(self):
+        d = self.d
+        self.held = [r for r in d.resurrections
+                     if r[1] == self.phase and r[2] == "AlHadikhia"]
+        d.resurrections = [r for r in d.resurrections if r not in self.held]
+        self.dead_again = []
+        for p, _at, _by in self.held:
+            if d.deaths.get(p) is None:
+                last = next((when for s, when in reversed(d.earlier_deaths)
+                             if s == p), None)
+                if last is not None:
+                    d.deaths[p] = last
+                    self.dead_again.append(p)
+        return self
+
+    def __exit__(self, *exc):
+        d = self.d
+        d.resurrections = d.resurrections + self.held
+        for p in self.dead_again:
+            d.deaths.pop(p, None)
+        return False
+
+
+def _kept_through_its_turn(d, night, p, gone):
+    with _without_its_returns(d, night):
+        return _protected(d, night, p, by_exorcist=False, gone=gone)
+
+
 def _al_hadikhia_chooses(d, night, rng, heard):
     """Three players, announced; each chooses life or death in turn, and
     if all three live all three die (21.10.2026).
@@ -1094,8 +1135,8 @@ def _al_hadikhia_chooses(d, night, rng, heard):
             d.ah_from_before = getattr(d, "ah_from_before", {})
             d.ah_from_before.setdefault(night, set()).add(p)
             d.raise_up(p, phase, "AlHadikhia")
-        elif not life and standing and not _protected(
-                d, night, p, by_exorcist=False, gone=tonight()):
+        elif not life and standing and not _kept_through_its_turn(
+                d, night, p, tonight()):
             d.deaths[p] = phase           # B: kept alive counts as life
             killed.append(p)
     if working and all(d.deaths.get(p) is None for p in picks):
@@ -1104,8 +1145,16 @@ def _al_hadikhia_chooses(d, night, rng, heard):
         # before tonight who chose life never stood: beside a Tea Lady it
         # does not tip her protection (Stelle 67, Weg 2, 30.10.2026).
         up = tuple(getattr(d, "ah_from_before", {}).get(night, ()))
-        going = [p for p in dict.fromkeys(picks)
-                 if not _protected(d, night, p, by_exorcist=False, gone=up)]
+        back_kept = {p for p in up
+                     if _protected(d, night, p, by_exorcist=False, gone=up)}
+        # And nor does it act: a Xaan brought back for this moment does
+        # not poison the Monk and the Innkeeper that guard the other two
+        # (Stelle 68, 23.12.2026, seed 2526). Asked with it still dead.
+        with _without_its_returns(d, night):
+            going = [p for p in dict.fromkeys(picks)
+                     if (p not in back_kept if p in up
+                         else not _protected(d, night, p,
+                                             by_exorcist=False, gone=up))]
         for p in going:
             d.deaths[p] = phase
             killed.append(p)
@@ -3280,6 +3329,18 @@ def _drunk_by_its_philosopher(d, seat, role, phase):
     return gift is not None and gift[0] != seat \
         and gift[1].startswith("Philosopher>") \
         and _gifted(d, gift[0], role, phase)
+
+
+def _sweetheart_drunks(d, seat, demon, phase):
+    """A Sweetheart killed here drunks the Demon killing her, at once: its
+    kills after her fail (Patrick, 22.12.2026: drunk the moment she dies;
+    23.12.2026, seed 2809 of the Al-Hadikhia gate, a Po's third kill).
+    The simulator's Sweetheart drunks the seat after her."""
+    if not _falls_as(d, seat, "Sweetheart", phase):
+        return False
+    if (seat + 1) % d.n != demon:
+        return False
+    return d.working(seat, int(phase[1:]))
 
 
 def _falls_as(d, seat, role, phase):
@@ -6974,6 +7035,8 @@ def _demon_kills(d, night, rng):
             got = take(pool, out)
             if got is not None:
                 out.append(got)
+                if _sweetheart_drunks(d, got, demon, phase):
+                    break
         d.shabaloth_took[night] = (demon, list(out))
         return out
 
@@ -6989,6 +7052,8 @@ def _demon_kills(d, night, rng):
                 got = take(pool, out)
                 if got is not None:
                     out.append(got)
+                    if _sweetheart_drunks(d, got, demon, phase):
+                        break
             return out
         if forced is not None:
             got = take([forced])
@@ -8156,6 +8221,11 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
             continue                      # no longer the one who took it
         # Dead tonight, sober tomorrow (Stelle 104).
         if seat not in (d.alive_at(f"D{night}") if by_day else living):
+            continue
+        # Back from the dead, a new Philosopher that has taken nothing
+        # (Stelle 69): the Grandmother it had taken is sober, and grieves
+        # (23.12.2026, seed 644 of the Al-Hadikhia gate).
+        if not _took(d, seat, took, phase):
             continue
         for other in range(d.n):
             if other != seat and d.role_at(other, phase) == took:

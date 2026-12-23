@@ -408,8 +408,12 @@ def _droisoned_as_the_night_began(deal, night):
         if any(seat == p and role == "SnakeCharmer"
                for _at, seat, role in deal.changes)}
     fresh = deal.pukka_marks.pop(night, None)
+    # And nobody brought back tonight is back yet: a Widow the
+    # Al-Hadikhia raises poisons from after its turn, not as the night
+    # began (Stelle 68, 23.12.2026, seed 2162).
     try:
-        return set(simulate.droisoned_at(deal, night))
+        with simulate._without_its_returns(deal, night):
+            return set(simulate.droisoned_at(deal, night))
     finally:
         deal.changes, deal.deaths = changes, deaths
         deal.perma_poisoned = poisoned
@@ -481,6 +485,12 @@ def hidden_from(deal, night, heard):
     own_drunks = {got for key in ("InnkeeperDrunk", "SailorDrunk")
                   for got in simulate._choices(deal, key, night).values()
                   if deal.role_at(got, f"N{night}") == "Goon"}
+    # And a Poisoner the Innkeeper drunks at 180: it poisoned at 160,
+    # sober (23.12.2026, seed 338 of the Al-Hadikhia gate — the walk had
+    # it drunk from the start, and the Al-Hadikhia it poisoned killed).
+    own_drunks |= {got for got in simulate._choices(
+        deal, "InnkeeperDrunk", night).values()
+        if deal.role_at(got, f"N{night}") == "Poisoner"}
     if own_drunks:
         derives |= own_drunks - set(simulate.droisoned_at(
             deal, night, _without_their_drunks=True))
@@ -705,6 +715,10 @@ def hidden_from(deal, night, heard):
         out[("fearmonger", night)] = deal.fear_chose[night]
     if widow_tonight:
         out[("widow", night)] = dict(widow_tonight)
+    # Every Widow's poison, so one made something else frees it there.
+    holds = {w: t for w, t, _since in getattr(deal, "widow_poison", ())}
+    if holds:
+        out[("widow_holds", night)] = holds
     # Whom each Preacher chose, and the Minions only a sermon silences —
     # those an Acrobat may pick and live (10.10.2026).
     sermons = {r.player: r.target for r in heard
@@ -1939,6 +1953,16 @@ def walk(deal, night, hidden):
                         stops_being_droisoned.discard(target)
                     if "NoDashii" in state.roles.values():
                         _no_dashii_neighbours(state, becomes_droisoned, slot)
+                    # A Widow made something else: her poison ends here —
+                    # a Po she poisoned on the first night, sober from the
+                    # Pit-Hag at 280, kills at 430 (23.12.2026, seed 2629
+                    # of the Al-Hadikhia gate).
+                    if was == "Widow":
+                        held = (hidden.get(("widow_holds", night))
+                                or {}).get(target)
+                        if held in stops_being_droisoned:
+                            state.droisoned.discard(held)
+                            stops_being_droisoned.discard(held)
                     # A Philosopher made something else gives up what it
                     # took, and the one it made drunk for it is sober from
                     # here — a Fool sober again at 280 lives through the
