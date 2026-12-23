@@ -3840,6 +3840,13 @@ def _an_innkeeper_guards(d, night, target, gone=(), standing=False):
             continue
         if standing and d.deaths.get(keeper) is not None:
             continue
+        # Droisoned as it chose, before tonight's swaps moved a No Dashii
+        # away: it guarded nobody (Stelle 122, 23.12.2026, seed 1817).
+        if getattr(d, "charm_swaps", {}).get(night):
+            with _before_tonights_swaps(d, night):
+                if keeper in droisoned_at(d, night,
+                                          _without_their_drunks=True):
+                    continue
         if d.working(keeper, night):
             return True
     return False
@@ -6144,6 +6151,55 @@ def _demon_holding(d, phase, role):
     return None
 
 
+def _note_a_swap(d, night, changes, sides, demon, handover=None):
+    """What a Snake Charmer's swap wrote down tonight, so that a turn
+    before it (the Sailor at 120, the Innkeeper at 180) can be asked as
+    the seats stood then (Stelle 122, 23.12.2026)."""
+    d.__dict__.setdefault("charm_swaps", {}).setdefault(night, []).append(
+        (list(changes), list(sides), demon, handover))
+
+
+class _before_tonights_swaps:
+    """The table before tonight's Snake Charmer swaps (slot 220).
+
+    A No Dashii poisons its Townsfolk neighbours where it sits; an
+    Innkeeper beside it at 180 is poisoned, whatever the swap at 220 does
+    to the No Dashii afterwards (Stelle 122, 23.12.2026, seed 1817 of the
+    Al-Hadikhia gate: the simulator let that Innkeeper protect).
+    """
+
+    def __init__(self, d, night):
+        self.d, self.swaps = d, getattr(d, "charm_swaps", {}).get(night, [])
+
+    def __enter__(self):
+        d = self.d
+        self.saved = (list(d.changes), list(d.side_changes),
+                      list(d.handovers), list(d.line2 or []),
+                      set(d.perma_poisoned))
+        for changes, sides, demon, handover in self.swaps:
+            for c in changes:
+                if c in d.changes:
+                    d.changes.remove(c)
+            for c in sides:
+                if c in d.side_changes:
+                    d.side_changes.remove(c)
+            if handover is not None:
+                if handover in d.handovers:
+                    d.handovers.remove(handover)
+                elif d.line2 and handover in d.line2:
+                    d.line2.remove(handover)
+            d.perma_poisoned.discard(demon)
+        return self
+
+    def __exit__(self, *exc):
+        d = self.d
+        (d.changes, d.side_changes, d.handovers, line2,
+         d.perma_poisoned) = self.saved
+        if d.line2:
+            d.line2 = line2
+        return False
+
+
 def _hand_on(d, phase, old, heir):
     """The star moves from `old` to `heir`, on whichever line `old` is
     (Hatter stage 2, 25.10.2026)."""
@@ -8067,8 +8123,9 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
     known_by = {}
     if not _without_their_drunks and (_choices(d, "InnkeeperDrunk", night)
                                       or _choices(d, "SailorDrunk", night)):
-        known = frozenset(droisoned_at(d, night, by_day,
-                                       _without_their_drunks=True))
+        with _before_tonights_swaps(d, night):
+            known = frozenset(droisoned_at(d, night, by_day,
+                                           _without_their_drunks=True))
         # The Sailor at 120 chooses before the Innkeeper at 180: what it
         # drunk is already so when the Innkeeper chooses. A Pukka the
         # Sailor drunk has its poison on the Innkeeper resting by then,
@@ -8076,8 +8133,9 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
         # Wraith script on Bad Moon Rising).
         if _choices(d, "InnkeeperDrunk", night) \
                 and _choices(d, "SailorDrunk", night):
-            known_by["Innkeeper"] = frozenset(droisoned_at(
-                d, night, by_day, _without_their_drunks="Innkeeper"))
+            with _before_tonights_swaps(d, night):
+                known_by["Innkeeper"] = frozenset(droisoned_at(
+                    d, night, by_day, _without_their_drunks="Innkeeper"))
 
     # Handed the wrong token: wrong every night of the game. Not a Hermit:
     # its Outsider abilities work, and what it is told as the one it
@@ -9232,6 +9290,8 @@ def _for_role(d, seat, role, night, rng):
                 d.side_changes.append((after, demon, "SnakeCharmer",
                                        sides[1]))
                 d.perma_poisoned.add(demon)
+                _note_a_swap(d, night, changes=d.changes[-2:],
+                             sides=d.side_changes[-2:], demon=demon)
                 return SnakeCharmerChoice(night, seat, target=target,
                                           swapped=True)
             d.changes.append((after, seat, became))
@@ -9246,6 +9306,9 @@ def _for_role(d, seat, role, night, rng):
             # The new Snake Charmer — the old Demon — is poisoned from
             # now on, and never recovers.
             d.perma_poisoned.add(demon)
+            _note_a_swap(d, night, changes=d.changes[-2:],
+                         sides=d.side_changes[-2:], demon=demon,
+                         handover=(after, seat))
         return SnakeCharmerChoice(night, seat, target=target,
                                   swapped=swapped)
 
