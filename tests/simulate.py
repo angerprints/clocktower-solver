@@ -1043,21 +1043,30 @@ class _without_its_returns:
                      if r[1] == self.phase
                      and (self.anybody or r[2] == "AlHadikhia")]
         d.resurrections = [r for r in d.resurrections if r not in self.held]
+        # Dead again as it was before the return — also one that died a
+        # second time later, whose death on the record is that later one
+        # (24.12.2026: a Minstrel the Professor raised at 640 and executed
+        # the day after looked alive all night).
         self.dead_again = []
         for p, _at, _by in self.held:
-            if d.deaths.get(p) is None:
+            now = d.deaths.get(p)
+            if now is None or phase_index(now) > phase_index(self.phase):
                 last = next((when for s, when in reversed(d.earlier_deaths)
-                             if s == p), None)
+                             if s == p and phase_index(when)
+                             <= phase_index(self.phase)), None)
                 if last is not None:
                     d.deaths[p] = last
-                    self.dead_again.append(p)
+                    self.dead_again.append((p, now))
         return self
 
     def __exit__(self, *exc):
         d = self.d
         d.resurrections = d.resurrections + self.held
-        for p in self.dead_again:
-            d.deaths.pop(p, None)
+        for p, now in self.dead_again:
+            if now is None:
+                d.deaths.pop(p, None)
+            else:
+                d.deaths[p] = now
         return False
 
 
@@ -3588,6 +3597,7 @@ def _storyteller_acts(d, night, rng, heard):
         d.side_changes.append((phase, target, demon, "evil"))
         d.line2 = [(phase, target)]
         d.tea_summoned = (night, target, demon)
+        d.st_summoned = night             # the Storyteller's, for the walk
         if demon == "FangGu":
             d.fanggu_jumped = False
         if demon == "Po":

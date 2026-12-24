@@ -901,11 +901,13 @@ def hidden_from(deal, night, heard):
         out[("summoned", night)] = (made[1], made[2],
                                     tuple(getattr(deal, "summoned_extra",
                                                   ())))
-        # Beside a Demon already in play, the night of the summoning is
-        # the Storyteller's: whoever dies of the first Demon dies as told,
-        # a Pukka's token or not (Stelle 98, 24.12.2026, seed 2838).
+        # Beside a Demon already in play, the night the Storyteller's
+        # Summoner (a Plague Doctor's gift) summons is the Storyteller's:
+        # whoever dies of the first Demon dies as told, a Pukka's token or
+        # not (Stelle 98, 24.12.2026, seed 2838).
         first = deal.demon_at(f"N{night}")
-        if first is not None and first != made[1] \
+        if getattr(deal, "st_summoned", None) == night \
+                and first is not None and first != made[1] \
                 and deal.role_at(first, f"N{night}") == "Pukka":
             out[("pukka_free", night)] = tuple(
                 (getattr(deal, "demon_aimed", {}) or {}).get(night, ()))
