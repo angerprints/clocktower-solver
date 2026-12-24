@@ -583,7 +583,8 @@ def hidden_from(deal, night, heard):
                 deal.role_at(seat, phase) == "Philosopher"
                 and (getattr(deal, "philosophies", None) or {}).get(seat)
                 == "Sweetheart"):
-            drunk = (seat + 1) % deal.n
+            drunk = simulate._her_player(
+                deal, seat, simulate._falls_before(deal, seat, phase))
             if drunk in later:
                 sweet[seat] = drunk
     if sweet:
@@ -677,6 +678,9 @@ def hidden_from(deal, night, heard):
 
     if deal.poisoned.get(night) is not None:
         out[("poisoner", night)] = deal.poisoned[night]
+    elif getattr(deal, "poison_aimed", {}).get(night) is not None:
+        # It chose the Goon first and poisoned nobody (Stelle 40).
+        out[("poisoner", night)] = deal.poison_aimed[night]
     if deal.demon_aimed.get(night):
         out[("demon", night)] = deal.demon_aimed[night]
     # A Fang Gu's jump: it aimed at an Outsider and they took its place.
@@ -805,6 +809,8 @@ def hidden_from(deal, night, heard):
     alch = {}
     if getattr(deal, "alch_poisoned", {}).get(night) is not None:
         alch["Poisoner"] = deal.alch_poisoned[night]
+    elif getattr(deal, "alch_poison_aimed", {}).get(night) is not None:
+        alch["Poisoner"] = deal.alch_poison_aimed[night]
     if getattr(deal, "alch_kills", {}).get(night) is not None:
         alch["Assassin"] = deal.alch_kills[night]
     if getattr(deal, "alch_gf_kills", {}).get(night) is not None:
@@ -1319,6 +1325,15 @@ def walk(deal, night, hidden):
                 # handed the wrong token (P Weg 2): it works from here.
                 if state.roles[seat] == "Marionette":
                     state.droisoned.discard(seat)
+                # A Lleech that chose another character poisons its host no
+                # more: a Gossip's kill after the party takes the host's
+                # seat sober (Stelle 125 c, 24.12.2026, seed 81 of the gate
+                # Philosopher, Snake Charmer, Hatter).
+                if state.roles[seat] == "Lleech" and role != "Lleech":
+                    host = (hidden.get(("lleech", night)) or {}).get(
+                        seat, (None,))[0]
+                    if host in stops_being_droisoned:
+                        state.droisoned.discard(host)
                 state.lets_go(seat, slot)
                 state.roles[seat] = role
             n = len(state.roles)

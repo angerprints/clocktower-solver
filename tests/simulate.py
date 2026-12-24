@@ -1374,6 +1374,8 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
     # Minion ability of the script, in play or not (C Weg 1); the table is
     # told which half the time (B Weg 1). Never one of the jinxed (group 4).
     d.alchemy = {}
+    d.poison_aimed = {}                 # night -> whom the Poisoner chose
+    d.alch_poison_aimed = {}            # the same, when the Goon stopped it
     d.alch_poisoned = {}                # night -> (Alchemist, its pick)
     d.alch_kills = {}                   # night -> (Alchemist, its Assassin's)
     d.alch_spared = {}                  # night -> (Alchemist, its Advocate's)
@@ -1466,6 +1468,8 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         if may_poison and d.working(poisoner, night):
             d.poisoned[night] = rng.choice(living)
             d.poisoned_by[night] = poisoner
+        if night in d.poisoned or night in d.alch_poisoned:
+            _goon_waits(d, night, "Poisoner", None, None)
         # Silenced by a sermon and nothing else? The Sailor at 120 may yet
         # drunk that Preacher, before the Poisoner's turn at 160 — and a
         # Minion is silenced only while its Preacher works. The Sailor
@@ -1515,6 +1519,7 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         # guard was still `None`, so it always said no and the Innkeeper
         # protected nobody. The rule was right and the moment was wrong.
         heard += early_choices(d, night, rng)
+        _goon_catches_up(d, night)
         # The Sailor chooses at 120, the Poisoner at 160 — but here the
         # Poisoner picked first. A Poisoner the Sailor drunk had no
         # ability by its turn, and its pick does nothing; the Sailor is
@@ -1541,6 +1546,7 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
                         for p, t, _since in d.preached):
             d.poisoned[night] = rng.choice(living)
             d.poisoned_by[night] = poisoner
+            _the_poisoner_meets_the_goon(d, night)
         _plague_fearmongers_choose(d, night, rng, heard)
         # A Lleech made since chooses its host tonight; the Harpy at 18
         # (27 the first night), before every Demon (11.10.2026).
@@ -2234,6 +2240,54 @@ def _moonchild_takes_one(d, night, heard, rng):
                 d.moon_ended = phase
 
 
+def _goon_waits(d, night, role, chooser, target):
+    """A pick made ahead of the early choices, though its turn comes among
+    them: the Goon answers it when that turn comes (`_goon_catches_up`), or
+    a Monk at 230 read as choosing before a Sailor at 120 (Stelle 50,
+    24.12.2026, seed 1361 of the gate Minstrel, Harpy, Professor)."""
+    from botc.catalogue import CHARACTERS
+    turn = getattr(CHARACTERS[role],
+                   "first_night" if night == 1 else "other_night", 0)
+    d.__dict__.setdefault("_goon_due", []).append(
+        (turn, role, chooser, target))
+
+
+def _goon_catches_up(d, night, before=None):
+    """Every waiting pick whose turn comes before that slot; all of them
+    without one."""
+    due = d.__dict__.get("_goon_due") or []
+    for pick in sorted(due, key=lambda one: one[0]):
+        turn, role, chooser, target = pick
+        if before is not None and turn >= before:
+            continue
+        due.remove(pick)
+        if role == "Poisoner":
+            _the_poisoner_meets_the_goon(d, night)
+        else:
+            _the_goon_answers(d, night, chooser, target)
+
+
+def _the_poisoner_meets_the_goon(d, night):
+    """The Poisoner, or an Alchemist with its ability, chooses a player
+    too: choosing the Goon first it is drunk on the spot and poisons
+    nobody, and the Goon turns (Stelle 40, 24.12.2026, seed 772 of the
+    gate Village Idiot, Lleech, Preacher). The night-walk had it so."""
+    pick = d.poisoned.get(night)
+    by = d.poisoned_by.get(night)
+    if pick is not None and by is not None:
+        del d.poisoned[night]             # its own poison is not on yet
+        d.poison_aimed[night] = pick
+        if not _the_goon_answers(d, night, by, pick):
+            d.poisoned[night] = pick
+    pick = d.alch_poisoned.get(night)
+    if pick is not None:
+        del d.alch_poisoned[night]
+        if _the_goon_answers(d, night, *pick):
+            d.alch_poison_aimed[night] = pick
+        else:
+            d.alch_poisoned[night] = pick
+
+
 def _the_goon_answers(d, night, chooser, target):
     """Has `chooser` just been made drunk, by choosing the Goon first?
 
@@ -2617,7 +2671,7 @@ def _witch_curses(d, night, rng):
             if len(d.alive_at(phase)) > 3 and len(others) >= 2:
                 d.cursed[night] = rng.choice(others)
                 d.cursed_by[night] = alch
-                _the_goon_answers(d, night, alch, d.cursed[night])
+                _goon_waits(d, night, "Witch", alch, d.cursed[night])
                 break
         return
     others = [p for p in d.alive_at(phase) if p != witch]
@@ -2629,7 +2683,7 @@ def _witch_curses(d, night, rng):
         # slot, before any Demon, and the curse fails (the Witch is
         # drunk till dusk). It never did, so a Fang Gu after it read as
         # the Goon's first chooser (19.11.2026, gate seed 1511).
-        _the_goon_answers(d, night, witch, d.cursed[night])
+        _goon_waits(d, night, "Witch", witch, d.cursed[night])
 
 
 def _has_its_ability(d, seat, phase):
@@ -2911,7 +2965,7 @@ def _monk_guards(d, night, rng):
         # before any Demon. It never did, so an Al-Hadikhia at 500 read as
         # the first to choose it (Stelle 103, seed 2409). Drunk by it, the
         # Monk guards nobody — `_protected` asks whether it is working.
-        _the_goon_answers(d, night, monk, d.monk_guarded[night])
+        _goon_waits(d, night, "Monk", monk, d.monk_guarded[night])
 
 
 def _acrobat_may_fall(d, night, heard, rng):
@@ -3352,6 +3406,19 @@ def _drunk_by_its_philosopher(d, seat, role, phase):
         and _gifted(d, gift[0], role, phase)
 
 
+def _her_player(d, seat, nth=0):
+    """Whom a Sweetheart's death leaves drunk. Somebody, and the
+    Storyteller never says who — the simulator has to pick, so it picks
+    the seat after her, and at a second death the one after that."""
+    return (seat + 1 + nth) % d.n
+
+
+def _falls_before(d, seat, phase):
+    """How often this seat had died before that moment."""
+    return sum(1 for at in set(d.deaths_of(seat))
+               if phase_index(at) < phase_index(phase))
+
+
 def _sweetheart_drunks(d, seat, demon, phase):
     """A Sweetheart killed here drunks the Demon killing her, at once: its
     kills after her fail (Patrick, 22.12.2026: drunk the moment she dies;
@@ -3359,7 +3426,7 @@ def _sweetheart_drunks(d, seat, demon, phase):
     The simulator's Sweetheart drunks the seat after her."""
     if not _falls_as(d, seat, "Sweetheart", phase):
         return False
-    if (seat + 1) % d.n != demon:
+    if _her_player(d, seat, _falls_before(d, seat, phase)) != demon:
         return False
     return d.working(seat, int(phase[1:]))
 
@@ -6803,6 +6870,17 @@ def _exorcised(d, night):
 
 
 def _protected(d, night, target, by_exorcist=True, gone=()):
+    """Would the kill be stopped, with `gone` fallen already? A Sweetheart
+    among them has drunk her player: a guard of theirs holds no more."""
+    before = getattr(d, "_falling", ())
+    d._falling = tuple(gone)
+    try:
+        return _stopped_before_it_landed(d, night, target, by_exorcist, gone)
+    finally:
+        d._falling = before
+
+
+def _stopped_before_it_landed(d, night, target, by_exorcist, gone):
     """Would the kill be stopped before it landed?
 
     Shared by every Demon, because none of them cares which one is
@@ -7711,6 +7789,40 @@ def _droisoned_info(d, seat, night, rng, apparent=None):
     return made
 
 
+def _turn_tonight(d, seat, night):
+    """The slot at which this seat acts tonight, 0 for none: see
+    `_in_night_order`."""
+    from botc.catalogue import CHARACTERS
+    field = "first_night" if night == 1 else "other_night"
+    held = d.role_at(seat, f"N{night}")
+    what = d.token(seat, f"N{night}") or held
+    # A Lunatic is woken before the real Demon, at its own slot,
+    # whatever Demon it thinks it is.
+    if held == "Lunatic":
+        what = "Lunatic"
+    # A Philosopher that has taken an ability wakes when that
+    # character would. It kept its own slot 2, so one holding the
+    # Mathematician counted before the Pit-Hag at 16 had turned the
+    # drunk real Mathematician into somebody else (29.09.2026).
+    if what == "Philosopher" and _phil(d, seat, f"N{night}") \
+            and night > 1:
+        what = _phil(d, seat, f"N{night}")
+    # An Alchemist with the Pit-Hag's ability, at the Pit-Hag's turn.
+    if night > 1 and _alchemy(d, seat, "PitHag", f"N{night}"):
+        what = "PitHag"
+    # A Cannibal at the turn of what it ate: one with the Innkeeper's
+    # ability guards before the Gambler guesses (12.11.2026).
+    if what == "Cannibal" and night > 1:
+        what = _cannibal_ate(d, seat, f"N{night}") or what
+        # And one that ate the Philosopher, at the turn of what it
+        # chose (stage 2, C).
+        if what == "Philosopher" \
+                and _took(d, seat, d.philosophies.get(seat),
+                          f"N{night}"):
+            what = d.philosophies[seat]
+    return getattr(CHARACTERS[what], field, 0) if what in CHARACTERS else 0
+
+
 def _in_night_order(d, night):
     """The seats, in the order their characters act tonight.
 
@@ -7737,40 +7849,9 @@ def _in_night_order(d, night):
     night, so where it sits does not matter — but dropping it would lose
     the ones whose ability fires on their own death.
     """
-    from botc.catalogue import CHARACTERS
-    field = "first_night" if night == 1 else "other_night"
-
-    def slot(seat):
-        held = d.role_at(seat, f"N{night}")
-        what = d.token(seat, f"N{night}") or held
-        # A Lunatic is woken before the real Demon, at its own slot,
-        # whatever Demon it thinks it is.
-        if held == "Lunatic":
-            what = "Lunatic"
-        # A Philosopher that has taken an ability wakes when that
-        # character would. It kept its own slot 2, so one holding the
-        # Mathematician counted before the Pit-Hag at 16 had turned the
-        # drunk real Mathematician into somebody else (29.09.2026).
-        if what == "Philosopher" and _phil(d, seat, f"N{night}") \
-                and night > 1:
-            what = _phil(d, seat, f"N{night}")
-        # An Alchemist with the Pit-Hag's ability, at the Pit-Hag's turn.
-        if night > 1 and _alchemy(d, seat, "PitHag", f"N{night}"):
-            what = "PitHag"
-        # A Cannibal at the turn of what it ate: one with the Innkeeper's
-        # ability guards before the Gambler guesses (12.11.2026).
-        if what == "Cannibal" and night > 1:
-            what = _cannibal_ate(d, seat, f"N{night}") or what
-            # And one that ate the Philosopher, at the turn of what it
-            # chose (stage 2, C).
-            if what == "Philosopher" \
-                    and _took(d, seat, d.philosophies.get(seat),
-                              f"N{night}"):
-                what = d.philosophies[seat]
-        got = getattr(CHARACTERS[what], field, 0) if what in CHARACTERS else 0
-        return (got if got else 10_000, seat)
-
-    return sorted(range(d.n), key=slot)
+    return sorted(range(d.n),
+                  key=lambda seat: (_turn_tonight(d, seat, night) or 10_000,
+                                    seat))
 
 
 # Characters whose row is a *choice* they make early, not information
@@ -7887,6 +7968,9 @@ def early_choices(d, night, rng):
                     out.append(made)
     for seat in _in_night_order(d, night):
         role = before[seat]
+        turn = _turn_tonight(d, seat, night)
+        if turn:
+            _goon_catches_up(d, night, before=turn)
         # The Acrobat picks at its own turn: on the publisher's night
         # sheet that is early, after the Gambler and before the Snake
         # Charmer and every Demon (23.10.2026). So it can be the first to
@@ -8385,13 +8469,34 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
     # she is made something else dead. Any death as the Sweetheart counts,
     # a Philosopher's that took it too, and not a real one that
     # Philosopher had drunk when it died (13.10.2026). The solver's rule.
+    #
+    # Only one whose ability worked as she died: drunk or poisoned, she
+    # leaves nobody drunk (Stelle 125 b, 24.12.2026, seed 326 of the gate
+    # Village Idiot, Lleech, Preacher). And one a Demon has just taken in
+    # the middle of its kills counts at once, for the guards asked about
+    # next (`_protected`; 125 a, seed 1136).
+    asking = d.__dict__.setdefault("_sweet_asking", set())
     for seat in range(d.n):
-        if any(phase_index(gone) <= phase_index(phase)
-               and _falls_as(d, seat, "Sweetheart", gone)
-               for gone in d.deaths_of(seat)):
-            # Somebody, and the Storyteller never says who — the
-            # simulator has to pick, so it picks the seat after.
-            out.add((seat + 1) % d.n)
+        if seat in asking:
+            continue
+        falls = [gone for gone in dict.fromkeys(d.deaths_of(seat))
+                 if phase_index(gone) <= phase_index(phase)
+                 and _falls_as(d, seat, "Sweetheart", gone)]
+        if seat in getattr(d, "_falling", ()) and not falls \
+                and _falls_as(d, seat, "Sweetheart", phase):
+            falls = [phase]
+        if not falls:
+            continue
+        asking.add(seat)
+        try:
+            # Each death its own player: back and dead again, she drunks a
+            # second one (Stelle 124, 24.12.2026).
+            for nth, gone in enumerate(falls):
+                if seat not in droisoned_at(d, int(gone[1:]),
+                                            by_day=gone[:1] != "N"):
+                    out.add(_her_player(d, seat, nth))
+        finally:
+            asking.discard(seat)
 
     for seat in range(d.n):
         # The character it holds tonight, not the one it was dealt: a

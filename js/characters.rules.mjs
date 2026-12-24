@@ -430,11 +430,12 @@ sourceRule(function aSweetheartLeavesSomebodyDrunk(world, state, night) {
   const out = [];
   for (let seat = 0; seat < state.nPlayers; seat++) {
     const gone = state.diedAt(seat).filter(p => fallsAs(world, state, seat, "Sweetheart", p));
-    if (!gone.length) continue;
-    const first = gone.reduce((a, b) => phaseIndex(a) <= phaseIndex(b) ? a : b);
-    if (phaseIndex(first) > phaseIndex(`N${night}`)) continue;
-    out.push(new Source("Sweetheart", allSeats(state),
-                        {capacity: 1, cost: 1.0, repeatCost: 1.0}));
+    // Each death so far its own player: brought back and dead again, she
+    // leaves a second one drunk (Stelle 124, 24.12.2026).
+    for (const at of gone)
+      if (phaseIndex(at) <= phaseIndex(`N${night}`))
+        out.push(new Source("Sweetheart", allSeats(state),
+                            {capacity: 1, cost: 1.0, repeatCost: 1.0}));
   }
   return out;
 });
@@ -2150,6 +2151,29 @@ sourceRule(function aPuzzlemasterKeepsOneDrunk(world, state, night) {
                      {capacity: many, cost: () => 1.0, repeatCost: () => 1.0})];
 });
 
+/** Every Townsfolk on the Xaan's night, forced — but a seat that was one
+ * for only part of the night, a Barber's or a Pit-Hag's doing, on offer
+ * (Stelle 125 d, 24.12.2026). See solver.py. */
+function theTownPoisoned(world, state, night, cost, actor = null) {
+  const phase = `N${night}`;
+  const began = beganAt(night);
+  const both = new Set(), part = new Set();
+  for (let p = 0; p < state.nPlayers; p++) {
+    const now = world.teamAt(p, phase) === "townsfolk";
+    const then = world.teamAt(p, began) === "townsfolk";
+    if (now && then) both.add(p);
+    else if (now || then) part.add(p);
+  }
+  const out = [];
+  if (both.size)
+    out.push(new Source("Xaan", both, {capacity: both.size, cost,
+                                       repeatCost: cost, actor}));
+  if (part.size)
+    out.push(new Source("Xaan", part, {capacity: part.size, cost: () => 1.0,
+                                       repeatCost: () => 1.0, actor}));
+  return out;
+}
+
 /** "On night X, all Townsfolk are poisoned until dusk. [X Outsiders]"
  * X is the Outsiders dealt. Forced, if the Xaan lives and works. */
 sourceRule(function aXaanPoisonsTheTown(world, state, night) {
@@ -2160,15 +2184,10 @@ sourceRule(function aXaanPoisonsTheTown(world, state, night) {
   const x = world.roles.filter(role => CHARACTERS[role].team === "outsider")
     .length;
   if (night !== x) return [];
-  const town = new Set();
-  for (let p = 0; p < state.nPlayers; p++)
-    if (world.teamAt(p, phase) === "townsfolk") town.add(p);
-  if (!town.size) return [];
   const died = state.diedAt(xaan);
-  const cost = died.includes(phase) || died.includes(`D${night}`)
-    ? () => 1.0 : 1.0;
-  return [new Source("Xaan", town, {capacity: town.size, cost,
-                                    repeatCost: cost, actor: xaan})];
+  return theTownPoisoned(world, state, night,
+    died.includes(phase) || died.includes(`D${night}`) ? () => 1.0 : 1.0,
+    xaan);
 });
 
 /** A Poisoner's, a Widow's or a Xaan's ability the Storyteller gained
@@ -2194,14 +2213,7 @@ sourceRule(function theStorytellerPoisons(world, state, night) {
     const base = world.world || world;
     const x = base.roles.filter(role => CHARACTERS[role].team === "outsider")
       .length;
-    if (night === x) {
-      const town = new Set();
-      for (let p = 0; p < state.nPlayers; p++)
-        if (world.teamAt(p, phase) === "townsfolk") town.add(p);
-      if (town.size)
-        out.push(new Source("Xaan", town, {capacity: town.size, cost: 1.0,
-                                           repeatCost: 1.0}));
-    }
+    if (night === x) out.push(...theTownPoisoned(world, state, night, 1.0));
   }
   return out;
 });
