@@ -200,8 +200,11 @@ class Night:
         # A Poisoner's pick ends if the Poisoner is made something else
         # later tonight (`lets_go`), or falls drunk itself: every
         # impairment rests with its source (Stelle 2, 24.12.2026).
+        # Not one that something else keeps poisoned to the end of the
+        # night: a Lleech's host the Poisoner had picked as well.
         target = self.__dict__.get("poisoned_by_seat", {}).pop(seat, None)
-        if target is not None:
+        if target is not None and target not in getattr(self, "to_the_end",
+                                                        ()):
             self.droisoned.discard(target)
             self.log.append((slot, "sober", target, why))
         # And a No Dashii's neighbours, a Vigormortis's pick: whoever the
@@ -639,6 +642,9 @@ def hidden_from(deal, night, heard):
         out[("standing_lifted", night)] = lifted
     if out_sweet:
         out[("sweetheart_drunk", night)] = out_sweet
+    if deal.poisoned.get(night) is not None and deal.poisoned[night] \
+            in simulate.droisoned_at(deal, night, _resting=("Poisoner",)):
+        out[("to_the_end", night)] = {deal.poisoned[night]}
     # Lifted at the turn of the Goon's chooser (see `rested`).
     if rested - ended and gooned_by is not None:
         out[("goon_rests", night)] = {gooned_by: rested - ended}
@@ -1292,6 +1298,7 @@ def walk(deal, night, hidden):
     becomes_droisoned = set(hidden.get(("standing_later", night)) or ())
     stops_being_droisoned = set(hidden.get(("standing_lifted", night)) or ())
     state.lifted = stops_being_droisoned
+    state.to_the_end = set(hidden.get(("to_the_end", night)) or ())
     last_cause = getattr(CHARACTERS["Sweetheart"], field, 0)
     charmer_slot = getattr(CHARACTERS["SnakeCharmer"], field, 0)
     # The same for a Philosopher that took the Nightwatchman: it points
