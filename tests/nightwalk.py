@@ -198,8 +198,21 @@ class Night:
             if source is not None:
                 self.made_drunk[source] = seat
         # A Poisoner's pick ends if the Poisoner is made something else
-        # later tonight (`lets_go`) — not if it is merely droisoned, as
-        # the simulator has it.
+        # later tonight (`lets_go`), or falls drunk itself: every
+        # impairment rests with its source (Stelle 2, 24.12.2026).
+        # Not one that something else keeps poisoned to the end of the
+        # night: a Lleech's host the Poisoner had picked as well.
+        target = self.__dict__.get("poisoned_by_seat", {}).pop(seat, None)
+        if target is not None and target not in getattr(self, "to_the_end",
+                                                        ()):
+            self.droisoned.discard(target)
+            self.log.append((slot, "sober", target, why))
+        # And a No Dashii's neighbours, a Vigormortis's pick: whoever the
+        # record has sober by the end of the night is so from here.
+        if self.roles.get(seat) in ("NoDashii", "Vigormortis"):
+            for p in list(getattr(self, "lifted", ())):
+                if TEAM.get(self.roles.get(p)) == "townsfolk":
+                    self.droisoned.discard(p)
         if why == "Poisoner" and by is not None \
                 and seat not in self.droisoned:
             self.__dict__.setdefault("poisoned_by_seat", {})[by] = seat
@@ -514,7 +527,9 @@ def hidden_from(deal, night, heard):
         if deal.role_at(got, f"N{night}") == "Poisoner"
         or any(deal.role_at(p, f"N{night}") == "Poisoner"
                for c, p in simulate._choices(deal, "SailorDrunk",
-                                             night).items() if c == got)}
+                                             night).items() if c == got)
+        or any(w == got and deal.role_at(t, f"N{night}") == "Poisoner"
+               for w, t, _s in getattr(deal, "widow_poison", ()))}
     if own_drunks:
         derives |= own_drunks - set(simulate.droisoned_at(
             deal, night, _without_their_drunks=True))
@@ -627,6 +642,9 @@ def hidden_from(deal, night, heard):
         out[("standing_lifted", night)] = lifted
     if out_sweet:
         out[("sweetheart_drunk", night)] = out_sweet
+    if deal.poisoned.get(night) is not None and deal.poisoned[night] \
+            in simulate.droisoned_at(deal, night, _resting=("Poisoner",)):
+        out[("to_the_end", night)] = {deal.poisoned[night]}
     # Lifted at the turn of the Goon's chooser (see `rested`).
     if rested - ended and gooned_by is not None:
         out[("goon_rests", night)] = {gooned_by: rested - ended}
@@ -1096,6 +1114,13 @@ def _note_what_we_were_not_told(state, deal, roles, night, hidden):
         # seed 1549).
         if seat in (hidden.get(("preached_only", night)) or ()):
             continue
+        # Poisoned by a Widow the Innkeeper drunk only later tonight: at
+        # its own turn that poison still held (24.12.2026, seed 2344 of
+        # the gate Vigormortis, Poisoner, Innkeeper).
+        if any(t == seat and w not in (hidden.get(("standing", night)) or ())
+               for w, t in (hidden.get(("widow_holds", night))
+                            or {}).items()):
+            continue
         if deal.roles[seat] != role:
             continue                      # arrived mid-game
         if state.roles.get(seat) != role:
@@ -1273,6 +1298,7 @@ def walk(deal, night, hidden):
     becomes_droisoned = set(hidden.get(("standing_later", night)) or ())
     stops_being_droisoned = set(hidden.get(("standing_lifted", night)) or ())
     state.lifted = stops_being_droisoned
+    state.to_the_end = set(hidden.get(("to_the_end", night)) or ())
     last_cause = getattr(CHARACTERS["Sweetheart"], field, 0)
     charmer_slot = getattr(CHARACTERS["SnakeCharmer"], field, 0)
     # The same for a Philosopher that took the Nightwatchman: it points
@@ -1306,14 +1332,15 @@ def walk(deal, night, hidden):
 
     def _acrobat_falls_now(slot):
         only = hidden.get(("preached_only", night)) or set()
-        for seat, target in list(acrobats):
+        for seat, target, was in list(acrobats):
             # Still working by then: an Acrobat poisoned after its pick
             # (a Pukka's choice) has no ability left to fell it.
             # And still the Acrobat: a Pit-Hag that made it something
             # else since took the ability with it (seed 108, 31.10.2026).
             if seat in state.alive and state.working(seat) \
                     and state.has(seat, "Acrobat") \
-                    and target in state.droisoned and target not in only:
+                    and (was or (target in state.droisoned
+                                 and target not in only)):
                 state.kill(seat, slot, "Acrobat")
             # Settled once it falls or can no longer; until then "or
             # becomes" reaches to the end of the night — a Leviathan its
@@ -1321,7 +1348,7 @@ def walk(deal, night, hidden):
             # seed 177 of the gate Philosopher, Snake Charmer, Huntsman).
             if seat not in state.alive or not state.has(seat, "Acrobat") \
                     or slot >= 10_000:
-                acrobats.remove((seat, target))
+                acrobats.remove((seat, target, was))
 
     state.drois_at_turn = set()
     st_turned = hidden.get(("st_mezepheles", night))
@@ -1821,10 +1848,14 @@ def walk(deal, night, hidden):
                 # the Assassin has); only its own ability does nothing
                 # (22.12.2026, seed 5689).
                 able = state.working(seat)
+                # Droisoned as it is picked: "are or become", whatever
+                # ends it later tonight (24.12.2026).
+                was = target in state.droisoned and target not in (
+                    hidden.get(("preached_only", night)) or ())
                 state.choose(seat, target, slot)
                 _goon_answers(state, seat, target, slot)
                 if able:
-                    acrobats.append((seat, target))
+                    acrobats.append((seat, target, was))
 
             elif role == "Gossip":
                 # Said something in public yesterday, and if it was true a

@@ -44,3 +44,4 @@ test_daemon_info
 test_liebchen_bleibt
 test_philosoph_zurueck
 test_stelle_125
+test_stelle_126

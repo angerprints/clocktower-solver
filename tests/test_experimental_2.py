@@ -568,7 +568,9 @@ class TheNightWalkReplaysThem(SolverTest):
 # New on 22.12.2026: night timing in the simulator (Sweetheart at its
 # slot, Tinker before Moonchild, the Sailor before the Poisoner and the
 # Innkeeper, an exorcised Demon chooses nobody; Stelle 121).
-BMR_SIXTY = "2647377677795a62"
+# New on 24.12.2026: a drunk or poisoned Tinker does not die of its ability
+# (one game of the sixty, seed 15; Stellen 2 and 11).
+BMR_SIXTY = "e95035364f6c1157"
 
 
 if __name__ == "__main__":

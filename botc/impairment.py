@@ -207,11 +207,11 @@ def _before_a_party(world, state, night, got):
                         source.capacity, source.actor)
                 if mark not in have:
                     have.add(mark)
-                    out.append(_until_the_party(source))
+                    out.append(until_it_ended(source))
     return out
 
 
-def _until_the_party(source):
+def until_it_ended(source):
     """A source only a turn before the party saw held until the party,
     and the plan settles whole nights: whoever had to work after it may
     have been sober by then. On offer, never forced (Stelle 120,
@@ -489,7 +489,20 @@ def _plan_night_split(sources, required, forbidden, previous,
 # Sources that rest while their actor is drunk or poisoned and are
 # otherwise unavoidable: the two silencers, and a Lleech's poison on its
 # host (11.10.2026).
-RESTING = ("Preacher", "Xaan", "Lleech", "Lleech, till the swap")
+RESTING = ("Preacher", "Xaan", "Lleech", "Lleech, till the swap",
+           "No Dashii", "Vigormortis")
+
+
+def rests_with(source):
+    """The seat whose drunkenness or poison lays this source to rest: its
+    actor, or the Demon behind a No Dashii's or a Vigormortis's poison
+    (Stelle 2, 24.12.2026: "every impairment is dormant while its source is
+    drunk or poisoned", the table's ruling of 02.10.2026). Those two are
+    kept as holders, so a Mathematician still counts their poison as
+    certain wherever nothing can reach the Demon."""
+    if source.name not in RESTING:
+        return None
+    return source.actor if source.actor is not None else source.holder
 
 
 def plan_night_resting(sources, required, forbidden, previous, day=None):
@@ -507,11 +520,13 @@ def plan_night_resting(sources, required, forbidden, previous, day=None):
     if got is not None:
         return got
     for source in working:
-        if source.name not in RESTING or source.actor is None \
-                or not source.unavoidable() or source.actor in forbidden:
+        off = rests_with(source)
+        if off is None or not source.unavoidable() or off in forbidden:
             continue
-        rest = silenced_out([s for s in sources if s is not source])
-        wanted = sorted(set(required) | {source.actor})
+        rest = silenced_out([
+            s for s in sources if s is not source
+            and not (s.name == source.name and rests_with(s) == off)])
+        wanted = sorted(set(required) | {off})
         got = plan_night(rest, wanted, forbidden, previous, day)
         if got is not None:
             return got

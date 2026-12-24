@@ -1518,6 +1518,8 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         # Both were dealt and never acted, which meant the night-walk's
         # rules for them had nothing to check against.
         _monk_guards(d, night, rng)
+        witch_was_picked = night in d.poisoned and d.role_at(
+            d.poisoned[night], f"N{night}") == "Witch"
         _witch_curses(d, night, rng)
         _alchemist_advocates(d, night, rng)
 
@@ -1532,6 +1534,13 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         heard += early_choices(d, night, rng)
         _goon_catches_up(d, night)
         _a_drunk_poisoner_poisons_nobody(d, night)
+        # The Poisoner's pick was the Witch, and an Innkeeper drunk the
+        # Poisoner before the Witch's turn: that poison rests, she is sober
+        # and curses somebody (24.12.2026, seed 2034 of the gate
+        # Philosopher, Snake Charmer, Hatter). On dice of its own.
+        if witch_was_picked and night not in d.cursed:
+            _witch_curses(d, night,
+                          random.Random(hash((rng.getstate(), 14, night))))
         if sermon_only and d.sailor_drunk.get(night) is not None \
                 and not any(t == poisoner and p != d.sailor_drunk[night]
                             and since <= night
@@ -2666,7 +2675,10 @@ def _tinker_may_go(d, night, rng):
         # by its ability; asked after the dice, which stay as they were.
         if rng.random() < 0.15 and not _kept_alive_by_a_tea_lady(
                 d, seat, phase) \
-                and not _drunk_by_its_philosopher(d, seat, "Tinker", phase):
+                and not _drunk_by_its_philosopher(d, seat, "Tinker", phase) \
+                and d.working(_sober(d, seat, "Tinker", phase), night):
+            # Working: drunk or poisoned it has no ability to die by
+            # (24.12.2026).
             d.deaths.setdefault(seat, phase)
 
 
@@ -3037,10 +3049,11 @@ def _acrobat_may_fall(d, night, heard, rng):
             continue
         # Preached is no ability, not drunk: it does not fell an Acrobat
         # (10.10.2026) — unless something else droisoned that Minion too.
-        if row.target not in droisoned or (
+        if (night, seat) not in getattr(d, "acrobat_saw", ()) and (
+                row.target not in droisoned or (
                 row.target in _preached(d, night)
                 and row.target not in _droisoned_without_preaching(d,
-                                                                   night)):
+                                                                   night))):
             continue                      # the pick was fine
         if _kept_alive_by_a_tea_lady(d, seat, phase):
             continue                      # prevented, not failed
@@ -7084,7 +7097,13 @@ def _demon_kills(d, night, rng):
     monk = _a_working_monk(d, night, living)
     guarded = None
     if monk is not None and rng.random() < 0.3:
-        guarded = rng.choice([p for p in living if p != monk] or [monk])
+        # An old coin beside the Monk's own pick (`_monk_guards`): on some
+        # nights it guarded a second player, and one more on a night a
+        # Pit-Hag had just made the Monk somebody else, a quiet night with
+        # nothing to explain it (Stelle 19 and 126, 24.12.2026, seed 529).
+        # Drawn still, so every other game is dealt as before; it guards
+        # nobody.
+        rng.choice([p for p in living if p != monk] or [monk])
 
     tried = d.demon_aimed[night] = []
 
@@ -8024,6 +8043,18 @@ def early_choices(d, night, rng):
                 # Lleech's poison off it later (22.12.2026, seed 3558).
                 d.__dict__.setdefault("acrobat_sober", {})[
                     (night, seat)] = d.working(seat, night)
+                # "If they are or become drunk or poisoned tonight": one
+                # that was as it was picked counts, whatever ended it later
+                # — a Fang Gu that jumped into the Drunk, a No Dashii the
+                # dying Sweetheart left drunk (24.12.2026, seeds 912 and
+                # 1282 of the gate No Dashii, Mathematician, Courtier,
+                # Sweetheart, Philosopher).
+                if row.target in droisoned_at(d, night) and not (
+                        row.target in _preached(d, night)
+                        and row.target not in _droisoned_without_preaching(
+                            d, night)):
+                    d.__dict__.setdefault("acrobat_saw", set()).add(
+                        (night, seat))
                 _the_goon_answers(d, night, seat, row.target)
                 out.append(row)
             continue
@@ -8254,7 +8285,8 @@ def honest_info(d, night, rng):
     return out
 
 
-def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
+def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
+                 _resting=()):
     """Everybody whose ability is not working tonight, by any cause.
 
     Not just the Poisoner. Sects & Violets droisons four other ways and
@@ -8277,6 +8309,15 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
     phase = f"N{night}"
     living = d.alive_at(phase)
     out = set()
+
+    def rests(seat, *kinds):
+        """Is this seat itself drunk or poisoned, by anything but these?
+        "Every impairment is dormant while its source is drunk or poisoned"
+        (the table's ruling of 02.10.2026; for the Poisoner, the No Dashii
+        and the Vigormortis since Stelle 2, 24.12.2026)."""
+        return seat in droisoned_at(
+            d, night, by_day, _without_their_drunks,
+            _resting=tuple(_resting) + kinds)
     # Everybody droisoned before the Innkeeper and the Sailor chose,
     # asked first where either chose tonight: whoever is in it drunks
     # nobody (Stelle 114). Their own drunks are left out, and so is what
@@ -8322,9 +8363,9 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
     # And killed later that night, it leaves its target sober for the day:
     # an ability ends with its holder's death (table ruling, v3.1.4;
     # Stelle 104, 02.11.2026, seed 1800 of the gate).
-    if d.poisoned.get(night) is not None:
+    if d.poisoned.get(night) is not None and "Poisoner" not in _resting:
         by = getattr(d, "poisoned_by", {}).get(night)
-        if (by is None or d.role_at(by, phase) == "Poisoner") \
+        if (by is None or not rests(by, "Poisoner")) and (by is None or d.role_at(by, phase) == "Poisoner") \
                 and not (by_day and by is not None
                          and by not in d.alive_at(f"D{night}")):
             out.add(d.poisoned[night])
@@ -8419,6 +8460,20 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
             # poisoned Innkeeper or Sailor drunks nobody (Stelle 114,
             # seeds 2320, 2509 and 254). A Sailor that drunk itself still
             # did.
+            #
+            # Nor one that is only sober because the Poisoner it drunks
+            # has poisoned the Demon that poisons it: the poison would be
+            # back at once, and its drunk gone, and so round for ever. No
+            # rule answers that; here the Innkeeper stays poisoned, as the
+            # night began (24.12.2026, seeds 1789 and 2028 of the gate
+            # Vigormortis, Poisoner, Innkeeper).
+            if holder is not None and got != holder \
+                    and d.poisoned.get(night) is not None \
+                    and getattr(d, "poisoned_by", {}).get(night) == got \
+                    and holder in droisoned_at(
+                        d, night, by_day, _without_their_drunks=True,
+                        _resting=("Poisoner",)):
+                continue
             if holder is not None and holder in living \
                     and holder not in out \
                     and (holder == got or holder not in before_it) \
@@ -8477,6 +8532,7 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
                                         else living) \
                     or minstrel not in d.alive_at(f"E{day}") \
                     or minstrel in d.died_on(f"D{day}") \
+                    or not _acts_as(d, minstrel, "Minstrel", f"E{day}") \
                     or _drunk_by_its_philosopher(d, minstrel, "Minstrel",
                                                  phase):
                 continue
@@ -8538,6 +8594,11 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
         # moment the dealt seat died (29.09.2026) — the deal mistaken for
         # the timeline once more.
         role = d.role_at(seat, phase)
+        if role in _resting:
+            continue
+        if role in ("NoDashii", "Vigormortis") and seat in living \
+                and rests(seat, "NoDashii", "Vigormortis"):
+            continue
         if role == "NoDashii" and seat in living:
             out |= nearest_townsfolk(seat)
         elif role == "Vigormortis" and seat in living:

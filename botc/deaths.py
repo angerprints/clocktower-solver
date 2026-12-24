@@ -111,6 +111,9 @@ class Cause(NamedTuple):
     # ability keeps nobody alive: the Pukka's (13.12.2026). A Sailor, a
     # Fool or a Soldier it poisoned dies.
     victim_poisoned: bool = False
+    # The victim dies of its own ability, so it had to be working: a drunk
+    # or poisoned Tinker does not simply go (24.12.2026).
+    victim_working: bool = False
 
 
 CAUSE_RULES = []
@@ -204,6 +207,13 @@ class Shield(NamedTuple):
     # Only a bar on who may have killed this seat, never the reason a
     # kill aimed here came to nothing: a Sage's pair names its killer.
     bars_only: bool = False
+    # Seats whose fall earlier tonight, to a kill nothing stops, ended this
+    # protection for the kills after it: the Assassin takes one of a Tea
+    # Lady's two neighbours, and the other is no longer beside a good one
+    # (24.12.2026, seed 622 over six nights of the script "Fifth five, like
+    # Bad Moon Rising"). Settled in `_account_for`, once it is known who
+    # died of what.
+    lifted_by: frozenset = frozenset()
 
 
 def shields_on(world, state, night, seat, kind, cause=None):
@@ -311,6 +321,30 @@ def _subsets(items):
     return out
 
 
+def _the_protections_that_ended(world, state, night, causes, account):
+    """Now that every body has its cause: the protections that would have
+    held but for one that fell first (`Shield.lifted_by`) had to have
+    failed, unless that one fell to a kill nothing stops."""
+    cost, impaired, working, used, chain, before = account
+    if len(chain) < 2:
+        held = None
+    else:
+        sure = {c.name for c in causes if c.unstoppable}
+        held = {victim for victim, _kind, name in chain if name in sure}
+    failed = set()
+    for victim, kind, name in chain:
+        cause = next(c for c in causes if c.name == name)
+        if kind == DEMON or cause.unstoppable:
+            continue
+        for s in shields_on(world, state, night, victim, kind, cause):
+            if s.lifted_by and not s.chosen \
+                    and not (held and s.lifted_by & held):
+                failed.add(s.needs)
+    if not failed:
+        return account
+    return cost, impaired | failed, working, used, chain, before
+
+
 def _account_for(world, state, night, causes, directly, followed,
                  blame=False):
     """One split: these were aimed at, those followed from them."""
@@ -335,7 +369,8 @@ def _account_for(world, state, night, causes, directly, followed,
                 blocked = [s for s in shields_on(world, state, night, victim,
                                                  cause.kind, cause)
                            if not s.chosen
-                           and (not cause.unstoppable or s.needs is None)]
+                           and (not cause.unstoppable or s.needs is None)
+                           and not (s.lifted_by and cause.kind != DEMON)]
                 if any(shield.needs is None for shield in blocked):
                     continue              # nothing could undo this one
                 # The sets copied, not only the dict around them: they
@@ -350,7 +385,8 @@ def _account_for(world, state, night, causes, directly, followed,
                 grown.append((
                     cost * cause.cost,
                     impaired | {s.needs for s in blocked},
-                    set(working),
+                    working | {victim} if cause.victim_working
+                    else set(working),
                     dict(used, **{cause.name: used[cause.name] + 1}),
                     chain + [(victim, cause.kind, cause.name)],
                     earlier,
@@ -358,6 +394,9 @@ def _account_for(world, state, night, causes, directly, followed,
         accounts = grown
         if not accounts:
             return []
+
+    accounts = [_the_protections_that_ended(world, state, night, causes,
+                                            account) for account in accounts]
 
     # What follows from those deaths, and whether the board agrees.
     settled = []

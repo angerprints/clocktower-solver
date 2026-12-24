@@ -1788,6 +1788,16 @@ class GrandmotherInfo(Info):
             and not w.evil_at(self.target, phase)
 
 
+def _its_demon_may_be_off(source, tonight):
+    """Could the Demon behind this poison be drunk or poisoned itself, and
+    the poison rest (Stelle 2, 24.12.2026)? Only a No Dashii's and a
+    Vigormortis's, and only where something reaches that seat."""
+    from .impairment import rests_with
+    off = rests_with(source)
+    return off is not None and any(
+        off in other.seats for other in tonight if other is not source)
+
+
 def _possible_impairment_counts(world, state, night):
     """How many seats could have been impaired on this night.
 
@@ -1831,7 +1841,8 @@ def _possible_impairment_counts(world, state, night):
     # dead Townsfolk, and trimming the reach first made its one living
     # choice look certain.
     from .impairment import ORGAN_GRINDER_BY_CHOICE
-    for source in sources_on(world, state, night):
+    tonight = sources_on(world, state, night)
+    for source in tonight:
         # Its own choice, so not another character's doing (10.10.2026).
         if source.name == ORGAN_GRINDER_BY_CHOICE:
             continue
@@ -1858,7 +1869,8 @@ def _possible_impairment_counts(world, state, night):
         # honest nought read as impossible (Stelle 65, seed 1988,
         # 30.10.2026).
         if source.free_for_everyone() and source.capacity >= len(source.seats) \
-                and source.actor is None:
+                and source.actor is None \
+                and not _its_demon_may_be_off(source, tonight):
             always |= set(source.seats) & living
         else:
             movable.append(source)
@@ -4761,6 +4773,14 @@ def knows_it_turned_evil(w, seat, phase):
     from .worlds import TurnedEvil
     here = phase_index(phase)
     note_side_read(seat, phase)
+    # And an evil player handed a good character, a Godfather a Pit-Hag made
+    # the Fortune Teller: it kept its side, knows it, and says what suits it
+    # (Stelle 126, 24.12.2026, seed 1414 of the gate Xaan, Barber, Pit-Hag).
+    if getattr(w, "changes", ()) and is_evil(w.roles[seat]) \
+            and TEAM.get(w.role_at(seat, phase)) in ("townsfolk",
+                                                     "outsider") \
+            and w.evil_at(seat, phase):
+        return True
     return any(isinstance(change, TurnedEvil) and change.seat == seat
                and phase_index(change.phase) <= here
                for change in getattr(w, "changes", ()))

@@ -580,12 +580,16 @@ def handmade():
     # working the Snake Charmer (981 until the Philosopher chose first on
     # the first night, 13.10.2026; 1143 since, where it swaps with the
     # Demon), and at seven seats — the eleven-seat
-    # originals took minutes a board — two swaps in a row (1063) and a
+    # originals took minutes a board — a swap in a row of choices (1063;
+    # it had two until the simulator learned more, see 8307) and a
     # swap and a Barber on the same night (672); on Bad Moon Rising a
     # Mastermind's extra day and a Zombuul surviving its execution.
     for seed, n, nights in ((1, 8, 4), (61, 8, 4), (1143, 8, 4),
                             (1063, 7, 4), (672, 7, 4)):
         yield played(f"sv-played-{seed}", SV, seed, n, nights)
+        if seed == 1063:
+            # Two swaps in a row, really (Stelle 29, 24.12.2026).
+            yield played("sv-played-two-swaps-8307", SV, 8307, 7, 4)
     yield played("bmr-played-mastermind", BMR, 5, 7, 4)
     yield played("bmr-played-zombuul", BMR, 34, 7, 4)
 
