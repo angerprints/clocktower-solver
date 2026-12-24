@@ -2842,12 +2842,13 @@ function plagueStage2Seen(key, view, state, phase) {
   if (key === "Summoner") return plagueSummonNights(view, state, phase).length > 0;
   const became = plagueBecame(state);
   if (key === "PitHag") {
-    // Not a row a Pit-Hag's own row names.
+    // Not a row a Pit-Hag's own row names, character and all: the
+    // Storyteller may make that seat something again (24.12.2026).
     const recorded = new Set(state.infos
       .filter(i => i.sourceRole === "PitHag" && i.role)
-      .map(i => `${i.night}|${i.target}`));
+      .map(i => `${i.night}|${i.target}|${i.role}`));
     return became.some(i => phaseIndex(`N${i.night}`) >= phaseIndex(phase)
-                       && !recorded.has(`${i.night}|${i.player}`));
+                       && !recorded.has(`${i.night}|${i.player}|${i.role}`));
   }
   if (key === "Baron")
     return became.some(i => i.night === g && TEAM[i.role] === "outsider");
@@ -2881,13 +2882,13 @@ function plagueStage2Ways(key, view, state, phase, slot) {
   if (key === "PitHag") {
     const recorded = new Set(state.infos
       .filter(i => i.sourceRole === "PitHag" && i.role)
-      .map(i => `${i.night}|${i.target}`));
+      .map(i => `${i.night}|${i.target}|${i.role}`));
     const byNight = new Map();
     for (const info of plagueBecame(state)) {
       const night = info.night;
       const here = `N${night}`;
       if (phaseIndex(here) < phaseIndex(phase)
-          || recorded.has(`${night}|${info.player}`)) continue;
+          || recorded.has(`${night}|${info.player}|${info.role}`)) continue;
       const began = beganAt(night, here);
       let held = false;
       for (let p = 0; p < n; p++)

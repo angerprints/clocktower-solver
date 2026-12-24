@@ -16,6 +16,7 @@ import sys
 from collections import defaultdict
 from itertools import product
 
+from .info import _back_since
 from .info import each_real_side
 from .info import (CourtierChoice, GameState, FortuneTeller,
                    AcrobatChoice, GrandmotherInfo, SlayerShot,
@@ -3746,12 +3747,15 @@ def _plague_stage_2_seen(key, view, state, phase):
         return bool(_plague_summon_nights(view, state, phase))
     became = _plague_became(state)
     if key == "PitHag":
-        # Not a row a Pit-Hag's own row names.
-        recorded = {(i.night, i.target) for i in state.infos
+        # Not a row a Pit-Hag's own row names, character and all: one it
+        # made the Xaan that ends the night the Philosopher was made over
+        # again by the Storyteller (Patrick, 24.12.2026).
+        recorded = {(i.night, i.target, i.role) for i in state.infos
                     if getattr(i, "source_role", None) == "PitHag"
                     and getattr(i, "role", None)}
         return any(phase_index(f"N{i.night}") >= phase_index(phase)
-                   and (i.night, i.player) not in recorded for i in became)
+                   and (i.night, i.player, i.role) not in recorded
+                   for i in became)
     if key == "Baron":
         return any(i.night == g and TEAM.get(i.role) == "outsider"
                    for i in became)
@@ -3800,7 +3804,7 @@ def _plague_stage_2_ways(key, view, state, phase, slot):
         # A Weg 1: every row "became" from then on may have been it, one a
         # night, to a character nobody held as the night began; the side
         # stays. One a Pit-Hag row names is that Pit-Hag's.
-        recorded = {(i.night, i.target) for i in state.infos
+        recorded = {(i.night, i.target, i.role) for i in state.infos
                     if getattr(i, "source_role", None) == "PitHag"
                     and getattr(i, "role", None)}
         by_night = {}
@@ -3808,7 +3812,7 @@ def _plague_stage_2_ways(key, view, state, phase, slot):
             night = info.night
             here = f"N{night}"
             if phase_index(here) < phase_index(phase) \
-                    or (night, info.player) in recorded:
+                    or (night, info.player, info.role) in recorded:
                 continue
             began = _before(night, here)
             if any(view.role_at(p, began) == info.role for p in range(n)):
@@ -8779,6 +8783,12 @@ def a_philosopher_drunks_whoever_had_it(world, state, night):
             continue
         if who not in state.alive_set(phase):
             continue                      # it stops when they do
+        # Dead and back on an earlier night: a new Philosopher, whose old
+        # choice is gone, and whoever it drunk with it (Stelle 69;
+        # 24.12.2026, seed 936 of the gate Sweetheart, Shabaloth,
+        # Professor: the real Banshee is announced again).
+        if night > 1 and _back_since(state, who, since, f"D{night - 1}"):
+            continue
         # The span in which it stops being the Philosopher, or dies, is
         # half and half: whoever it drunk is drunk until that moment and
         # sober after it. A Philosopher that took the Snake Charmer and

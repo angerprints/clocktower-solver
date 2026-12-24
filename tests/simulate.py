@@ -1581,6 +1581,7 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
             _al_hadikhia_decides(d, night, rng, heard)
             break
 
+        lleech_fell = False
         if night > 1 and _pit_hag_night(d, night, rng):
             pass                          # the Storyteller's (Stelle 83)
         elif night > 1:
@@ -1750,7 +1751,15 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
             #
             # Not once two are left standing. Evil won at that moment,
             # and nobody is brought back into a game that is over.
-            if not _evil_has_won(d, f"N{night}"):
+            # A Lleech whose host was dead already and that works again
+            # goes with it now: the Professor standing the host up after
+            # does not save it (24.12.2026, seed 653 of the gate
+            # Sweetheart, Shabaloth, Professor; the walk's rule).
+            lleech_fell = any(
+                d.deaths.get(host) not in (None, f"N{night}")
+                for host in d.lleech_hosts.values()) \
+                and _lleech_follows(d, f"N{night}", night, rng)
+            if not lleech_fell and not _evil_has_won(d, f"N{night}"):
                 _professor_raises(d, night, rng)
             # The Tinker at 700, the Moonchild at 710: a Tinker the
             # Innkeeper guards is still guarded when it may go, even if
@@ -1796,7 +1805,7 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
 
         # A Lleech whose host died tonight dies with it — or tonight, if
         # it is working again after its host went while it was not.
-        if _lleech_follows(d, f"N{night}", night, rng):
+        if lleech_fell or _lleech_follows(d, f"N{night}", night, rng):
             d.ended_at, d.ended_why = f"N{night}", "lleech"
             d.game_ends_after = night
             break
@@ -3544,13 +3553,9 @@ def _storyteller_acts(d, night, rng, heard):
         return
     if night >= 2 and _st_has(d, "PitHag", before=None) \
             and _st_gained_by(d, "PitHag", phase) and rng.random() < 0.25:
-        # Not a seat a Pit-Hag already made something tonight: the
-        # Storyteller does not make it twice over in one night (24.12.2026,
-        # seeds 1164 and 1229 of the gate Plague Doctor, Summoner — told
-        # "was the Balloonist" of a seat made the Xaan just before).
-        good = [p for p in _plague_good(d, phase)
-                if not any(at == phase and who == p
-                           for at, who, _k in d.changes)]
+        # A seat a Pit-Hag made something earlier tonight too (Patrick,
+        # 24.12.2026): it ends the night as what the Storyteller made it.
+        good = _plague_good(d, phase)
         in_play = {d.role_at(p, phase) for p in range(d.n)}
         in_play |= {d.role_at(p, f"E{night - 1}") for p in range(d.n)}
         in_play |= {b for b in d.believes if b}
@@ -8375,6 +8380,19 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
                     break
         return got
 
+    # A Sweetheart's player is drunk from her death on, for good: also when
+    # a Shabaloth or a Professor brings her back (Patrick, 24.12.2026), or
+    # she is made something else dead. Any death as the Sweetheart counts,
+    # a Philosopher's that took it too, and not a real one that
+    # Philosopher had drunk when it died (13.10.2026). The solver's rule.
+    for seat in range(d.n):
+        if any(phase_index(gone) <= phase_index(phase)
+               and _falls_as(d, seat, "Sweetheart", gone)
+               for gone in d.deaths_of(seat)):
+            # Somebody, and the Storyteller never says who — the
+            # simulator has to pick, so it picks the seat after.
+            out.add((seat + 1) % d.n)
+
     for seat in range(d.n):
         # The character it holds tonight, not the one it was dealt: a
         # Snake Charmer that swapped into a Vigormortis or a No Dashii is
@@ -8384,34 +8402,6 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
         role = d.role_at(seat, phase)
         if role == "NoDashii" and seat in living:
             out |= nearest_townsfolk(seat)
-        elif role == "Sweetheart" or (
-                role == "Philosopher"
-                and (getattr(d, "philosophies", None) or {}).get(seat)
-                == "Sweetheart"):
-            # A Philosopher that took it as well, and not a real one that
-            # Philosopher had drunk when it died (13.10.2026).
-            gone = d.deaths.get(seat)
-            # Dead earlier and up again since: the death that counts is
-            # the last one before `phase`, while she is still dead then —
-            # brought up again, her player is sober, as the simulator has
-            # it while it plays (24.12.2026, seed 896: a Sweetheart dead on
-            # night 2 that the Shabaloth brought up at 420 had left her
-            # Poisoner drunk at 160, and this forgot that death).
-            if gone is None or phase_index(gone) > phase_index(phase):
-                ups = [phase_index(at) for who, at, _by in d.resurrections
-                       if who == seat]
-                for at in reversed([w for s_, w in d.earlier_deaths
-                                    if s_ == seat]):
-                    if phase_index(at) <= phase_index(phase) and not any(
-                            phase_index(at) < up <= phase_index(phase)
-                            for up in ups):
-                        gone = at
-                        break
-            if gone and phase_index(gone) <= phase_index(phase) \
-                    and _falls_as(d, seat, "Sweetheart", gone):
-                # Somebody, and the Storyteller never says who — the
-                # simulator has to pick, so it picks the seat after.
-                out.add((seat + 1) % d.n)
         elif role == "Vigormortis" and seat in living:
             for other in range(d.n):
                 if TEAM[d.role_at(other, phase)] != "minion":

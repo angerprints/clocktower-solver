@@ -2842,12 +2842,13 @@ function plagueStage2Seen(key, view, state, phase) {
   if (key === "Summoner") return plagueSummonNights(view, state, phase).length > 0;
   const became = plagueBecame(state);
   if (key === "PitHag") {
-    // Not a row a Pit-Hag's own row names.
+    // Not a row a Pit-Hag's own row names, character and all: the
+    // Storyteller may make that seat something again (24.12.2026).
     const recorded = new Set(state.infos
       .filter(i => i.sourceRole === "PitHag" && i.role)
-      .map(i => `${i.night}|${i.target}`));
+      .map(i => `${i.night}|${i.target}|${i.role}`));
     return became.some(i => phaseIndex(`N${i.night}`) >= phaseIndex(phase)
-                       && !recorded.has(`${i.night}|${i.player}`));
+                       && !recorded.has(`${i.night}|${i.player}|${i.role}`));
   }
   if (key === "Baron")
     return became.some(i => i.night === g && TEAM[i.role] === "outsider");
@@ -2881,13 +2882,13 @@ function plagueStage2Ways(key, view, state, phase, slot) {
   if (key === "PitHag") {
     const recorded = new Set(state.infos
       .filter(i => i.sourceRole === "PitHag" && i.role)
-      .map(i => `${i.night}|${i.target}`));
+      .map(i => `${i.night}|${i.target}|${i.role}`));
     const byNight = new Map();
     for (const info of plagueBecame(state)) {
       const night = info.night;
       const here = `N${night}`;
       if (phaseIndex(here) < phaseIndex(phase)
-          || recorded.has(`${night}|${info.player}`)) continue;
+          || recorded.has(`${night}|${info.player}|${info.role}`)) continue;
       const began = beganAt(night, here);
       let held = false;
       for (let p = 0; p < n; p++)
@@ -3357,7 +3358,14 @@ transitionRule(function aSnakeCharmerTakesTheStar(world, state) {
       : info.night > 1 ? `B${info.night - 1}` : "N0";  // the deal, as Python's `_before`
     // The seat that said so, if it has the ability — held or taken by a
     // Philosopher — else whoever works it. See solver.py.
-    const charmer = hasAbility(world, state, info.player, "SnakeCharmer", began)
+    // Or a Philosopher that took it tonight: it works at its place that
+    // same night (Stelle 95; 24.12.2026). See solver.py.
+    const took = (state.philosophies() || {})[info.player];
+    const choseTonight = !!took && took[0] === "SnakeCharmer"
+      && took[1] === phase
+      && hasAbility(world, state, info.player, "SnakeCharmer", phase);
+    const charmer = (choseTonight
+        || hasAbility(world, state, info.player, "SnakeCharmer", began))
       ? info.player : whoeverWorks(world, state, "SnakeCharmer", began);
     // The one it chose, of two living Demons (Hatter stage 2).
     const demons = world.demonsAt(began);

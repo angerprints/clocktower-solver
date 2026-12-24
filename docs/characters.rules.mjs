@@ -18,7 +18,7 @@ import {phaseIndex} from "./phases.mjs";
 import {dealtRoles, readingAt, teaMade} from "./worlds.mjs";
 import {evilRegistrations, registersAsRole} from "./roles.mjs";
 import {LEVIATHAN_CHOOSES_FOR} from "./waking.mjs";
-import {alHadikhiaChosen, babysitterAt, fallsAs, holdingNow, sideOpen,
+import {alHadikhiaChosen, babysitterAt, backSince, fallsAs, holdingNow, sideOpen,
         takenByAPhilosopher, tookIt, boffinHolders, soberSeat,
         boffinAbilities, boffinGiftOf, boffinSeat, storytellerHas,
         evilRegistrationsHere, alchemistsWith, alchemyHolds, ALCHEMY_GUESSES,
@@ -287,6 +287,9 @@ sourceRule(function aPhilosopherDrunksWhoeverHadIt(world, state, night) {
     const seat = Number(who);
     if (phaseIndex(phase) < phaseIndex(since)) continue;
     if (!state.aliveSet(phase).has(seat)) continue;   // it stops with them
+    // Dead and back on an earlier night: a new Philosopher, whose old
+    // choice is gone (Stelle 69; 24.12.2026). See solver.py.
+    if (night > 1 && backSince(state, seat, since, `D${night - 1}`)) continue;
     // The span in which it stops being the Philosopher, or dies, is half
     // and half: whoever it drunk is drunk until that moment and sober
     // after it. There the drunkenness is on offer rather than forced, and
