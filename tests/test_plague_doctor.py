@@ -225,6 +225,18 @@ class StageTwo(SolverTest):
         # Before the gain it is neither.
         self.assertEqual(stories2([row]), {})
 
+    def test_the_storyteller_makes_a_seat_over_again_the_same_night(self):
+        # Patrick, 24.12.2026: a Pit-Hag's row names the Butler, the player
+        # ends the night the Undertaker — the Storyteller's Pit-Hag after
+        # it. The very creation the row names stays that Pit-Hag's alone.
+        hag = I.PitHagChoice(2, 5, target=0, role="Butler")
+        again = I.BecameInfo(2, 0, role="Undertaker", was="Chef")
+        got = stories2([hag, again], **EXECUTED_D1)
+        self.assertIn(("PlagueMade", "N2", 0, "Undertaker"), got)
+        same = I.PitHagChoice(2, 5, target=0, role="Undertaker")
+        got = stories2([same, again], **EXECUTED_D1)
+        self.assertNotIn(("PlagueMade", "N2", 0, "Undertaker"), got)
+
     def test_the_boomdandy_and_the_evil_twin_by_their_rows(self):
         boom = I.BoomdandyExploded(2, 0)
         kw = dict(deaths={4: ("D1",), 0: ("D2",)}, executions={1: 4, 2: 0})
@@ -330,6 +342,18 @@ def _payloads():
             [gave(1, "Spy"), {"type": "Undertaker", "night": 3, "player": 5,
                               "target": 6, "role": "Chef"}],
             claims=pd8, ids=IDS2, days=(1, 2, 3)),
+        # A Pit-Hag made it the Butler, the Storyteller's then the
+        # Vizier, all in one night: no legal world before (Patrick,
+        # 24.12.2026).
+        pay({4: ["X1"]},
+            [gave(1, "PitHag"),
+             {"type": "PitHagChoice", "night": 2, "player": 5, "target": 0,
+              "role": "Butler"},
+             {"type": "Became", "night": 2, "player": 0, "role": "Vizier",
+              "was": "Chef"},
+             {"type": "VizierAnnounced", "night": 2, "player": 0}],
+            claims=["Vizier"] + pd8[1:5] + ["PitHag"] + pd8[6:],
+            ids=IDS2 + ["vizier", "butler"]),
         # The Storyteller's Mezepheles and an Empath that sees evil (B).
         pay({4: ["X1"]},
             [gave(1, "Mezepheles"), {"type": "Empath", "night": 3,
