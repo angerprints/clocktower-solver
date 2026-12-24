@@ -8320,8 +8320,7 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
                                       or _choices(d, "SailorDrunk", night)):
         with _before_tonights_swaps(d, night):
             known = frozenset(droisoned_at(d, night, by_day,
-                                           _without_their_drunks=True,
-                                           _resting=_resting))
+                                           _without_their_drunks=True))
         # The Sailor at 120 chooses before the Innkeeper at 180: what it
         # drunk is already so when the Innkeeper chooses. A Pukka the
         # Sailor drunk has its poison on the Innkeeper resting by then,
@@ -8331,8 +8330,7 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
                 and _choices(d, "SailorDrunk", night):
             with _before_tonights_swaps(d, night):
                 known_by["Innkeeper"] = frozenset(droisoned_at(
-                    d, night, by_day, _without_their_drunks="Innkeeper",
-                    _resting=_resting))
+                    d, night, by_day, _without_their_drunks="Innkeeper"))
 
     # Handed the wrong token: wrong every night of the game. Not a Hermit:
     # its Outsider abilities work, and what it is told as the one it
@@ -8461,7 +8459,6 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
             # night began (24.12.2026, seeds 1789 and 2028 of the gate
             # Vigormortis, Poisoner, Innkeeper).
             if holder is not None and got != holder \
-                    and "Poisoner" not in _resting \
                     and d.poisoned.get(night) is not None \
                     and getattr(d, "poisoned_by", {}).get(night) == got \
                     and holder in droisoned_at(
