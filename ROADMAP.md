@@ -1773,7 +1773,7 @@ Alle vier gebaut, dazu fünf neue Tore, die gezielt nach Schläger, Liebchen, Ei
 
 ### Stellen-Paket Weihnachten 2 · *erledigt am 24.12.2026*
 
-Dein Auftrag vom 24.12.2026: arbeiten, bis nur noch der Test am eigenen Tisch bleibt. 14 Stellen erledigt (2, 5, 6, 11, 19, 21, 22, 24, 29, 31, 36, 43, 80, 126), 21 als bewusste Grenze geschlossen, jede mit Grund in der Tabelle. Offen sind nur noch 8 und 10, beide brauchen echte Partien. Night-Walk 0 in 24 Toren und allen 21 Skripten. Dämon bei drei Lebenden vorn: Trouble Brewing 74 % (99 Bretter), Sects & Violets 58 % (36), Bad Moon Rising 48 % (23; im größeren Lauf vom 13.12.2026 51,6 %). Bericht `claude/stellen-paket-weihnachten-2.md`.
+Dein Auftrag vom 24.12.2026: arbeiten, bis nur noch der Test am eigenen Tisch bleibt. 14 Stellen erledigt (2, 5, 6, 11, 19, 21, 22, 24, 29, 31, 36, 43, 80, 126), 21 als bewusste Grenze geschlossen, jede mit Grund in der Tabelle. Offen sind nur noch 8 und 10, beide brauchen echte Partien. Night-Walk 0 in 24 Toren und allen 21 Skripten. Dämon bei drei Lebenden vorn: Trouble Brewing 74 % (99 Bretter), Sects & Violets 55 % (42), Bad Moon Rising 48 % (23; im größeren Lauf vom 13.12.2026 51,6 %). Bericht `claude/stellen-paket-weihnachten-2.md`.
 
 ### Als Nächstes
 
