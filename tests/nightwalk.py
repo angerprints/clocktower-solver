@@ -505,9 +505,16 @@ def hidden_from(deal, night, heard):
     # And a Poisoner the Innkeeper drunks at 180: it poisoned at 160,
     # sober (23.12.2026, seed 338 of the Al-Hadikhia gate — the walk had
     # it drunk from the start, and the Al-Hadikhia it poisoned killed).
+    # A Sailor it drunks likewise: the Sailor chose at 120, sober, and the
+    # Poisoner it drunk did nothing at 160, though the Sailor's drunk ends
+    # at 180 (24.12.2026, seeds 1954 and 1958 of the gate Goon, Poisoner,
+    # Monk, Witch, Sailor).
     own_drunks |= {got for got in simulate._choices(
         deal, "InnkeeperDrunk", night).values()
-        if deal.role_at(got, f"N{night}") == "Poisoner"}
+        if deal.role_at(got, f"N{night}") == "Poisoner"
+        or any(deal.role_at(p, f"N{night}") == "Poisoner"
+               for c, p in simulate._choices(deal, "SailorDrunk",
+                                             night).items() if c == got)}
     if own_drunks:
         derives |= own_drunks - set(simulate.droisoned_at(
             deal, night, _without_their_drunks=True))
@@ -634,13 +641,20 @@ def hidden_from(deal, night, heard):
     dusk = f"E{night - 1}" if night > 1 else phase
     ate = {p: simulate._cannibal_ate(deal, p, dusk) for p in range(deal.n)
            if deal.role_at(p, dusk) == "Cannibal"}
+    # And one made the Cannibal tonight has what the last executed player
+    # had, from there on (24.12.2026, seed 2706 of the gate Cannibal,
+    # Sweetheart).
+    ate.update({p: simulate._cannibal_ate(deal, p, phase)
+                for p in range(deal.n)
+                if p not in ate and deal.role_at(p, phase) == "Cannibal"})
     # Having eaten the Philosopher and chosen, it acts as what it chose;
     # having eaten the Hermit, it has every Outsider's (stage 2).
     more = {}
     for p, r in list(ate.items()):
         took = (getattr(deal, "philosophies", None) or {}).get(p)
         if r == "Philosopher" and took \
-                and simulate._took(deal, p, took, dusk):
+                and (simulate._took(deal, p, took, dusk)
+                     or simulate._took(deal, p, took, phase)):
             ate[p] = took
         if r == "Hermit":
             from botc.info import hermit_abilities as _hab
