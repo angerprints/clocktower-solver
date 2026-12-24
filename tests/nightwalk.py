@@ -112,7 +112,9 @@ class Night:
         """Holding that character, or a Philosopher that took it
         (13.10.2026), or a Demon the Boffin gave it (26.10.2026)."""
         return self.roles.get(seat) == role or (
-            self.roles.get(seat) == "Philosopher"
+            (self.roles.get(seat) == "Philosopher"
+             or (self.roles.get(seat) == "Cannibal"
+                 and self.cannibal.get(seat) == "Philosopher"))
             and self.gained.get(seat) == role) or (
             self.roles.get(seat) == "Hermit"
             and role in self.hermit.get(seat, ())) or (
@@ -263,6 +265,13 @@ class Night:
         drunk = (getattr(self, "sweetheart_drunk", None) or {}).get(seat)
         if drunk is not None and drunk not in self.droisoned:
             self.droison(drunk, slot, "Sweetheart")
+            # A Xaan's poison on the town goes with its ability: a Gossip
+            # that comes true after her death kills (24.12.2026, seed 1626
+            # of the gate Cannibal, Sweetheart).
+            if self.roles.get(drunk) == "Xaan":
+                for p in list(getattr(self, "lifted", ())):
+                    if TEAM.get(self.roles.get(p)) == "townsfolk":
+                        self.droisoned.discard(p)
 
     def _a_tea_lady_holds(self, seat):
         # Deaths that land together are asked about the table as it stood
@@ -407,6 +416,10 @@ def _droisoned_as_the_night_began(deal, night):
         p for p in poisoned
         if any(seat == p and role == "SnakeCharmer"
                for _at, seat, role in deal.changes)}
+    # A death of tonight that was undone since stands among the earlier
+    # ones, and is no more past than the others (24.12.2026, seed 1323).
+    earlier = deal.earlier_deaths
+    deal.earlier_deaths = [e for e in earlier if e[1] != phase]
     fresh = deal.pukka_marks.pop(night, None)
     # And nobody brought back tonight is back yet: a Widow the
     # Al-Hadikhia raises poisons from after its turn, not as the night
@@ -419,6 +432,7 @@ def _droisoned_as_the_night_began(deal, night):
             return set(simulate.droisoned_at(deal, night))
     finally:
         deal.changes, deal.deaths = changes, deaths
+        deal.earlier_deaths = earlier
         deal.perma_poisoned = poisoned
         if fresh is not None:
             deal.pukka_marks[night] = fresh
@@ -579,10 +593,9 @@ def hidden_from(deal, night, heard):
     # the seat after her.
     sweet = {}
     for seat in deal.died_on(phase):
-        if deal.role_at(seat, phase) == "Sweetheart" or (
-                deal.role_at(seat, phase) == "Philosopher"
-                and (getattr(deal, "philosophies", None) or {}).get(seat)
-                == "Sweetheart"):
+        # Or a Hermit's, a Cannibal's or a Philosopher's with her ability,
+        # as the simulator asks it (24.12.2026).
+        if simulate._falls_as(deal, seat, "Sweetheart", phase):
             drunk = simulate._her_player(
                 deal, seat, simulate._falls_before(deal, seat, phase))
             if drunk in later:
@@ -643,10 +656,14 @@ def hidden_from(deal, night, heard):
         from botc.info import HERMIT_CHOOSES as _hc
         # Not what it would choose with, if it thinks it is somebody else
         # (stage 2, B).
-        out["hermit"] = {p: (got - _hc if TEAM.get(deal.token(p, phase))
+        # One that was the Hermit as the night began too: a Barber's swap
+        # at 590 takes it away after the Demon chose its Goon (24.12.2026,
+        # seed 572 of the gate Hermit, Sweetheart).
+        out["hermit"] = {p: (got - _hc if TEAM.get(deal.token(p, at))
                              == "townsfolk" else got)
+                         for at in (dusk, phase)
                          for p in range(deal.n)
-                         if deal.role_at(p, phase) == "Hermit"}
+                         if deal.role_at(p, at) == "Hermit"}
     out.update({"red_herring": deal.red_herring,
                 "gained": {seat: took for seat, took in (
                     getattr(deal, "philosophies", {}) or {}).items()
@@ -1018,7 +1035,7 @@ def hidden_from(deal, night, heard):
             and (deal.role_at(p, phase) == "Tinker"
                  or (deal.role_at(p, phase) == "Philosopher"
                      and took.get(p) == "Tinker")
-                 or (deal.role_at(p, phase) == "Hermit"
+                 or (deal.role_at(p, phase) in ("Hermit", "Cannibal")
                      and simulate._took(deal, p, "Tinker", phase)))}
     if went:
         out[("tinker", night)] = went
@@ -1060,6 +1077,11 @@ def _note_what_we_were_not_told(state, deal, roles, night, hidden):
         if seat in state.droisoned \
                 or seat in getattr(state, "drois_at_turn", ()):
             continue                      # droisoned, so it does nothing
+        # Silenced by a sermon and nothing else: it did nothing, even if
+        # the Innkeeper drunk that Preacher after its turn (24.12.2026,
+        # seed 1549).
+        if seat in (hidden.get(("preached_only", night)) or ()):
+            continue
         if deal.roles[seat] != role:
             continue                      # arrived mid-game
         if state.roles.get(seat) != role:

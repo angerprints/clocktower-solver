@@ -1071,8 +1071,17 @@ class _without_its_returns:
 
 
 def _kept_through_its_turn(d, night, p, gone):
-    with _without_its_returns(d, night):
-        return _protected(d, night, p, by_exorcist=False, gone=gone)
+    """Is this pick kept alive? One it brought back a moment ago does not
+    act yet, but it stands: a Spy up again between a Tea Lady and the next
+    pick is her neighbour now, and she protects nobody past it
+    (24.12.2026, seed 1535 of the gate Sweetheart, Shabaloth, Professor,
+    Al-Hadikhia)."""
+    d._up_again = tuple(getattr(d, "ah_from_before", {}).get(night, ()))
+    try:
+        with _without_its_returns(d, night):
+            return _protected(d, night, p, by_exorcist=False, gone=gone)
+    finally:
+        d._up_again = ()
 
 
 def _al_hadikhia_chooses(d, night, rng, heard):
@@ -1447,6 +1456,12 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         # poisoning as a Philosopher while the new one never did
         # (07.10.2026). Nothing a published script deals moves by this:
         # the only way out of the character there is the star.
+        # A Pukka's token carries into the night: whoever it poisoned
+        # stays poisoned until the Pukka has had its turn.
+        _pukka_token_carries(d, night)
+        # Asked before the Poisoner's pick: a Preacher the Pukka poisoned
+        # last night silences no Poisoner at 160 (24.12.2026, seed 414 of
+        # the gate Goon, Poisoner, Monk, Witch, Sailor).
         if poisoner is not None or "Poisoner" in script.keys:
             poisoner = next((p for p in living
                              if d.role_at(p, f"N{night}") == "Poisoner"),
@@ -1495,10 +1510,6 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
             if grinder is not None and rng.random() < 0.3:
                 d.grinder_drunk.add(night)
 
-        # A Pukka's token carries into the night: whoever it poisoned
-        # stays poisoned until the Pukka has had its turn.
-        _pukka_token_carries(d, night)
-
         # A Monk guards somebody from the Demon; a Witch curses somebody
         # who dies if they nominate. Neither is announced, so neither has
         # a row — they are hidden choices the Storyteller writes down,
@@ -1520,22 +1531,7 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         # protected nobody. The rule was right and the moment was wrong.
         heard += early_choices(d, night, rng)
         _goon_catches_up(d, night)
-        # The Sailor chooses at 120, the Poisoner at 160 — but here the
-        # Poisoner picked first. A Poisoner the Sailor drunk had no
-        # ability by its turn, and its pick does nothing; the Sailor is
-        # asked as it stood before that pick (22.12.2026, gate seed 7870,
-        # and the Poisoner half of Stelle 50). The dice stay as they were.
-        sd = d.sailor_drunk.get(night)
-        if sd is not None and d.poisoned.get(night) is not None \
-                and d.poisoned_by.get(night) == sd:
-            pick = d.poisoned.pop(night)
-            sailors = [c for c, got in _choices(d, "SailorDrunk",
-                                                night).items() if got == sd]
-            if not sailors or any(
-                    _answering(d, c, "Sailor", f"N{night}")
-                    in droisoned_at(d, night, _without_their_drunks=True)
-                    for c in sailors):
-                d.poisoned[night] = pick
+        _a_drunk_poisoner_poisons_nobody(d, night)
         if sermon_only and d.sailor_drunk.get(night) is not None \
                 and not any(t == poisoner and p != d.sailor_drunk[night]
                             and since <= night
@@ -2265,6 +2261,36 @@ def _goon_catches_up(d, night, before=None):
             _the_poisoner_meets_the_goon(d, night)
         else:
             _the_goon_answers(d, night, chooser, target)
+            # Drunk or poisoned at its turn, a Monk guards nobody — also
+            # when a Pit-Hag makes the Sailor that drunk it something else
+            # after (24.12.2026, seed 2044 of the gate Xaan, Barber,
+            # Pit-Hag). As for the Innkeeper (Stelle 122).
+            if role == "Monk" and not d.working(
+                    _sober(d, chooser, "Monk", f"N{night}"), night):
+                d.__dict__.setdefault("monk_void", set()).add(
+                    (night, chooser))
+
+
+def _a_drunk_poisoner_poisons_nobody(d, night):
+    """The Sailor chooses at 120, the Poisoner at 160 — but here the
+    Poisoner picked first. A Poisoner the Sailor drunk had no ability by
+    its turn, and its pick does nothing; the Sailor is asked as it stood
+    before that pick (22.12.2026, gate seed 7870, and the Poisoner half of
+    Stelle 50). At the Poisoner's turn, so a Gambler at 200 it had picked
+    guesses sober (24.12.2026, seed 323 of the gate Cannibal, Sweetheart).
+    The dice stay as they were."""
+    sd = d.sailor_drunk.get(night)
+    if sd is None or d.poisoned.get(night) is None \
+            or d.poisoned_by.get(night) != sd:
+        return
+    pick = d.poisoned.pop(night)
+    sailors = [c for c, got in _choices(d, "SailorDrunk", night).items()
+               if got == sd]
+    if not sailors or any(
+            _answering(d, c, "Sailor", f"N{night}")
+            in droisoned_at(d, night, _without_their_drunks=True)
+            for c in sailors):
+        d.poisoned[night] = pick
 
 
 def _the_poisoner_meets_the_goon(d, night):
@@ -2272,6 +2298,7 @@ def _the_poisoner_meets_the_goon(d, night):
     too: choosing the Goon first it is drunk on the spot and poisons
     nobody, and the Goon turns (Stelle 40, 24.12.2026, seed 772 of the
     gate Village Idiot, Lleech, Preacher). The night-walk had it so."""
+    _a_drunk_poisoner_poisons_nobody(d, night)
     pick = d.poisoned.get(night)
     by = d.poisoned_by.get(night)
     if pick is not None and by is not None:
@@ -6799,7 +6826,7 @@ def _living_beside(d, seat, phase, gone=()):
     """The nearest living player on each side, going round the circle."""
     # Not somebody already dead tonight by another hand — a Gambler that
     # guessed wrong at 10 is no neighbour at 27.
-    alive = [p for p in d.alive_at(phase)
+    alive = [p for p in {*d.alive_at(phase), *getattr(d, "_up_again", ())}
              if p not in gone and d.deaths.get(p) != phase]
     out = []
     for step in (1, -1):
@@ -6955,6 +6982,8 @@ def _stopped_before_it_landed(d, night, target, by_exorcist, gone):
 
     for chooser, guarded in _choices(d, "Monk", night).items():
         monk = _answering(d, chooser, "Monk", phase)
+        if (night, chooser) in getattr(d, "monk_void", ()):
+            continue
         if guarded == target and monk is not None \
                 and monk in d.alive_at(phase) \
                 and d.working(_sober(d, monk, "Monk", phase), night) \
@@ -7309,6 +7338,10 @@ def _demon_kills(d, night, rng):
             if _protected(d, night, target, gone=out):
                 continue
             out.append(target)
+            # A Sweetheart among them drunks it on the spot, as a Po or a
+            # Shabaloth: the kills after her fail (seed 2293).
+            if _sweetheart_drunks(d, target, demon, phase):
+                break
         return out
 
     if kind == "Lleech":

@@ -68,6 +68,31 @@ class TheNightsAgree(SolverTest):
         self.check(81, 4, ("Philosopher", "SnakeCharmer", "Hatter"), {3, 6})
 
 
+    def test_a_spy_back_beside_a_tea_lady_ends_her_guard(self):
+        self.check(1535, 2, ("Sweetheart", "Shabaloth", "Professor",
+                             "AlHadikhia"), {0, 2})
+
+
+    def test_the_new_gates_of_24_12(self):
+        goon = ("Goon", "Poisoner", "Monk", "Witch", "Sailor")
+        cannibal = ("Cannibal", "Sweetheart")
+        for seed, night, must in (
+                (414, 3, goon), (1323, 2, goon),
+                (1549, 3, goon),
+                (2044, 4, ("Xaan", "Barber", "PitHag")),
+                (572, 4, ("Hermit", "Sweetheart")),
+                (224, 2, cannibal), (323, 4, cannibal),
+                (1626, 2, cannibal), (2116, 3, cannibal),
+                (2293, 4, cannibal)):
+            with self.subTest(seed=seed):
+                deal, heard = game(seed, must)
+                got = nightwalk.walk(deal, night, nightwalk.hidden_from(
+                    deal, night, heard))
+                self.assertEqual(set(got.died),
+                                 set(deal.died_on(f"N{night}")))
+                self.assertFalse(got.untold)
+
+
 ROLES = ["Sweetheart", "Oracle", "Clockmaker", "Dreamer", "Mutant",
          "Witch", "FangGu"]
 
