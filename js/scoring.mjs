@@ -1124,6 +1124,17 @@ function leftTheLine(view, holder, after, beside) {
   return null;
 }
 
+/** The night an Engineer made this seat, a Zombuul that had already died
+ * once, another Demon, or null: that Demon is really dead and the game
+ * ends there. See solver.py `_buried_by_the_engineer`. */
+function buriedByTheEngineer(view, state, holder) {
+  for (const c of view.changes || [])
+    if (c.engineered && c.seat === holder && TEAM[c.role] === "demon"
+        && !state.aliveSet(c.phase).has(holder))
+      return c.phase;
+  return null;
+}
+
 /** One Demon's line: [changes, ends] for each way. See solver.py. */
 function demonLine(world, state, base, start, since, line, beside, cap) {
   const found = [];
@@ -1156,6 +1167,14 @@ function demonLine(world, state, base, start, since, line, beside, cap) {
     if (horizon !== null)
       phases = phases.filter(p => parseInt(p.slice(1), 10) <= horizon);
     const phase = phases.length ? phases[0] : null;
+    const buried = buriedByTheEngineer(view, state, holder);
+    if (buried !== null
+        && (horizon === null || parseInt(buried.slice(1), 10) <= horizon)) {
+      if (state.gameOver
+          && phaseIndex(buried) >= phaseIndex(state.finalPhase()))
+        found.push([soFar, ends]);
+      return;
+    }
     // Moved sideways before it died, or before the board ends: follow the
     // star to whoever holds it now. See solver.py.
     let check = phase !== null ? phase
@@ -2297,9 +2316,8 @@ export function engineerOptions(view, state, info) {
     if (NOT_ENGINEERED.has(key) || demons.length !== 1) return [];
     const seat = demons[0];
     if (roles[seat] === key || TEAM[roles[seat]] !== "demon") return [];
-    // A Zombuul that has died once stays what it is (Stelle 86). See
-    // solver.py.
-    if (!state.aliveSet(phase).has(seat)) return [];
+    // A Zombuul that has died once becomes it too, and is really dead
+    // (Stelle 86, 24.12.2026): `buriedByTheEngineer`. See solver.py.
     return [[engineered(phase, seat, key, side[seat])]];
   }
   const seats = [];

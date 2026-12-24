@@ -1224,8 +1224,11 @@ def _heir(d, phase, rng):
             and _alchemy(d, p, "ScarletWoman", phase)]
     if not minions and not (alch and len(d.alive_at(phase)) >= 5):
         return None
-    sw = [m for m in minions if d.roles[m] == "ScarletWoman"] \
-        + [m for m in minions if d.roles[m] != "ScarletWoman"
+    # By the character held now, not the one dealt: an Engineer had made her
+    # a Wraith and she took the star all the same, and one made in play
+    # never did (24.12.2026, seed 165 of the gate Engineer, Zombuul).
+    sw = [m for m in minions if d.role_at(m, phase) == "ScarletWoman"] \
+        + [m for m in minions if d.role_at(m, phase) != "ScarletWoman"
            and _plague_minion(d, m, "ScarletWoman", phase)] + alch
     if sw and len(d.alive_at(phase)) >= 5:
         return sw[0]
@@ -1441,6 +1444,8 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         # The Engineer, after the Sailor and before the Preacher, the
         # Poisoner and every Demon (26.10.2026).
         heard += _engineer_builds(d, night, rng)
+        if d.ended_why == "engineer":
+            break                         # no Demon lives: good has won
         # The Preacher acts before every Minion (14, then 6), so a Minion
         # it chooses has no ability from tonight (10.10.2026).
         heard += _preacher_preaches(d, night, rng)
@@ -3888,9 +3893,9 @@ def _plague_minion(d, seat, key, phase):
 
 
 def _scarlet(d, seat, phase):
-    """The Scarlet Woman dealt — or a Minion given her ability (E), or an
-    Alchemist with it (group 3, 05.11.2026)."""
-    return d.roles[seat] == "ScarletWoman" \
+    """The Scarlet Woman now, before any handover — or a Minion given her
+    ability (E), or an Alchemist with it (group 3, 05.11.2026)."""
+    return d.role_at(seat, phase) == "ScarletWoman" \
         or _plague_minion(d, seat, "ScarletWoman", phase) \
         or _alchemy(d, seat, "ScarletWoman", phase)
 
@@ -5863,6 +5868,13 @@ def _the_town_leans_evil(d, day, victim, living, rng):
         return victim
     instead = side.choice(evil)
     named = d.nominated_by.setdefault(day, {})
+    # Nominated by a Leviathan, it is not one his jinxes keep him from:
+    # the Innkeeper's pair, the Exorcist's choice (24.12.2026, seed 590 of
+    # the gate Huntsman, Damsel, Scarlet Woman, Pit-Hag).
+    if "Leviathan" in d.script.keys and victim in named \
+            and named[victim] == _living_leviathan(d, f"D{day}") \
+            and _stands_behind(d, instead, day):
+        return victim
     if victim in named and instead not in named:
         named[instead] = named[victim]
     return instead
@@ -6059,15 +6071,16 @@ def _engineer_builds(d, night, rng):
             continue                      # shakes its head tonight
         roles = [d.role_at(p, phase) for p in range(d.n)]
         minions = [p for p in range(d.n) if TEAM[roles[p]] == "minion"]
-        demons = [p for p in range(d.n) if TEAM[roles[p]] == "demon"]
+        # In play as the Demon: not a Fang Gu that jumped away and died
+        # with its character (24.12.2026, seed 1906).
+        demons = list(d.demons_at(phase))
         spare_demons = [k for k in d.script.demons
                         if k not in ("LilMonsta", "Legion", "Riot")]
         marionette = any(d.believes[p] is not None for p in minions)
-        # Not a Zombuul that has died once: it stays what it is in the
-        # solver (Stelle 86, to be asked), and the Storyteller here would
-        # have to decide the same.
+        # A Zombuul that has died once too: it becomes that Demon and is
+        # really dead, and good has won (Stelle 86, Patrick 24.12.2026).
         up = any(p not in d.alive_at(phase) for p in demons)
-        pick_demon = spare_demons and not d.line2 and not up and (
+        pick_demon = spare_demons and not d.line2 and (
             marionette or not minions or rng.random() < 0.4)
         if pick_demon:
             chosen = [rng.choice(spare_demons)]
@@ -6116,6 +6129,9 @@ def _engineer_builds(d, night, rng):
                 d.tea_summoner = (p, night, slot)
             if TEAM[role] == "demon":
                 _hand_on(d, phase, p, p)
+                if up:
+                    d.ended_at, d.ended_why = phase, "engineer"
+                    d.game_ends_after = night
                 if role == "FangGu":
                     d.fanggu_jumped = False
                 if role == "Po":
@@ -8030,7 +8046,12 @@ def early_choices(d, night, rng):
         # (`_acrobat_may_fall`), since "or becomes" reaches to the end.
         # Not a Demon the Boffin gave it: an evil player does not risk
         # its Demon on it (26.10.2026).
+        # Nor one a Pit-Hag made the Acrobat at 280, after that turn
+        # (24.12.2026, seed 2763 of the gate Huntsman, Damsel, Scarlet
+        # Woman, Pit-Hag): it chose at its old character's place.
         if night > 1 and _acts_as(d, seat, "Acrobat", f"N{night}") \
+                and (role == "Acrobat"
+                     or d.role_at(seat, f"N{night}") != "Acrobat") \
                 and not _gifted(d, seat, "Acrobat", f"N{night}") \
                 and seat in d.alive_at(f"N{night}"):
             others = [p for p in range(d.n) if p != seat]

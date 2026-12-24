@@ -553,8 +553,12 @@ class Info:
         # that character, which is somebody else entirely, and the
         # Philosopher's own information ends up judged against a seat
         # that never said it.
+        # One that took the Drunk reads as the Townsfolk it was shown,
+        # which it may not have claimed yet: its rows are its own too
+        # (24.12.2026, seed 102 of the gate Engineer, Zombuul, Scarlet
+        # Woman: they went to the one Dreamer a Pit-Hag had made).
         took = state.philosophies().get(self.player)
-        if took is not None and took[0] == self.source_role \
+        if took is not None and took[0] in (self.source_role, "Drunk") \
                 and phase_index(f"N{self.night}") >= phase_index(took[1]):
             return self.player
         holders = [p for p, role in state.claims.items()

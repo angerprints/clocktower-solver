@@ -940,6 +940,8 @@ def hidden_from(deal, night, heard):
         slot = (getattr(deal, "tea_slot", None) or {}).get(night)
         if slot is not None:
             out[("tea_slot", night)] = slot
+        if deal.ended_why == "engineer" and night == deal.game_ends_after:
+            out[("good_has_won", night)] = True
     # Or the one a Summoner chosen at a tea party made beside the Demon
     # (Hatter stage 2, 25.10.2026), whose kill is its own.
     made = getattr(deal, "summoned", None) \
@@ -1397,6 +1399,12 @@ def walk(deal, night, hidden):
                         seat, (None,))[0]
                     if host in stops_being_droisoned:
                         state.droisoned.discard(host)
+                # And a Widow: whom she poisoned is sober from here (seed
+                # 1840 of the gate Engineer, 24.12.2026).
+                if state.roles[seat] == "Widow" and role != "Widow":
+                    host = (hidden.get(("widow_holds", night)) or {}).get(seat)
+                    if host in stops_being_droisoned:
+                        state.droisoned.discard(host)
                 state.lets_go(seat, slot)
                 state.roles[seat] = role
             n = len(state.roles)
@@ -1430,6 +1438,11 @@ def walk(deal, night, hidden):
                     state.droisoned |= {p for p in becomes_droisoned
                                         if p in near}
             tea = None
+            # An Engineer made a Zombuul that had died once another Demon:
+            # it is dead, good has won and the night stops here (Stelle
+            # 86, 24.12.2026).
+            if hidden.get(("good_has_won", night)):
+                return state
         # The Summoner at 19 (21.10.2026): the player it chose holds the
         # Demon it chose from here on, and is evil.
         if summon and slot == summon_slot:

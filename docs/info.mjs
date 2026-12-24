@@ -739,7 +739,10 @@ class Info {
     // character, and the Philosopher's own information ends up judged
     // against a seat that never said it.
     const took = state.philosophies()[this.player];
-    if (took && took[0] === this.constructor.sourceRole &&
+    // One that took the Drunk reads as the Townsfolk it was shown, claimed
+    // or not (24.12.2026). See info.py.
+    if (took && (took[0] === this.constructor.sourceRole
+                 || took[0] === "Drunk") &&
         phaseIndex(`N${this.night}`) >= phaseIndex(took[1]))
       return this.player;
     const holders = Object.entries(state.claims)

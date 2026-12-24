@@ -3045,12 +3045,9 @@ def engineer_options(view, state, info):
         seat = demons[0]
         if roles[seat] == key or TEAM.get(roles[seat]) != "demon":
             return []
-        # A Zombuul that has died once, alive but dead to the board, stays
-        # what it is (Stelle 86, 26.10.2026: to be asked). Not "not
-        # reckoned": every world where an executed player was the Zombuul
-        # would leave the whole board without figures.
-        if seat not in state.alive_set(phase):
-            return []
+        # A Zombuul that has died once becomes that Demon too, and is as
+        # dead as the board shows it (Stelle 86, Patrick 24.12.2026): no
+        # Demon lives and good has won — see `_buried_by_the_engineer`.
         return [(Engineered(phase, seat, key, side[seat]),)]
     seats = [p for p in range(n) if TEAM.get(roles[p]) == "minion"]
     held = set(roles)
@@ -4549,6 +4546,18 @@ def _a_demon_left(view, state, ends):
     return True
 
 
+def _buried_by_the_engineer(view, state, holder):
+    """The night an Engineer made this seat, a Zombuul that had already
+    died once, another Demon — or None.
+
+    Only the Zombuul lives while the board shows it dead. The Demon it
+    becomes is really dead (Stelle 86, Patrick 24.12.2026), so no Demon
+    lives and the game ends there: a board that goes on refuses it."""
+    return next((c.phase for c in engineered(view)
+                 if c.seat == holder and TEAM.get(c.role) == "demon"
+                 and holder not in state.alive_set(c.phase)), None)
+
+
 def _demon_line(world, state, base, start, since, line, beside, cap):
     """One Demon's line: every way it changed hands, as (changes, ends) —
     `ends` the deaths it ended with while another Demon stood. `line` is
@@ -4587,6 +4596,13 @@ def _demon_line(world, state, base, start, since, line, beside, cap):
         if horizon is not None:
             phases = [p for p in phases if int(p[1:]) <= horizon]
         phase = phases[0] if phases else None
+        buried = _buried_by_the_engineer(view, state, holder)
+        if buried is not None \
+                and (horizon is None or int(buried[1:]) <= horizon):
+            if getattr(state, "game_over", False) and phase_index(buried) \
+                    >= phase_index(state.final_phase()):
+                found.append((so_far, ends))
+            return
         # Moved sideways before it died — or before the board ends, if it
         # never did. A Snake Charmer swap hands the star across without a
         # death, and the walk stopped there: whoever the charmer became
