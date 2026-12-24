@@ -1518,6 +1518,8 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         # Both were dealt and never acted, which meant the night-walk's
         # rules for them had nothing to check against.
         _monk_guards(d, night, rng)
+        witch_was_picked = night in d.poisoned and d.role_at(
+            d.poisoned[night], f"N{night}") == "Witch"
         _witch_curses(d, night, rng)
         _alchemist_advocates(d, night, rng)
 
@@ -1532,6 +1534,13 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
         heard += early_choices(d, night, rng)
         _goon_catches_up(d, night)
         _a_drunk_poisoner_poisons_nobody(d, night)
+        # The Poisoner's pick was the Witch, and an Innkeeper drunk the
+        # Poisoner before the Witch's turn: that poison rests, she is sober
+        # and curses somebody (24.12.2026, seed 2034 of the gate
+        # Philosopher, Snake Charmer, Hatter). On dice of its own.
+        if witch_was_picked and night not in d.cursed:
+            _witch_curses(d, night,
+                          random.Random(hash((rng.getstate(), 14, night))))
         if sermon_only and d.sailor_drunk.get(night) is not None \
                 and not any(t == poisoner and p != d.sailor_drunk[night]
                             and since <= night
