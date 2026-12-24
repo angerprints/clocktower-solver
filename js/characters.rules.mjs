@@ -1555,7 +1555,7 @@ immunityRule(function aTeaLadyKeepsHerNeighbours(world, state, night, seat) {
   // The other one beside her, if it died tonight and without it she would
   // not keep this seat (24.12.2026). See solver.py.
   const alive = state.aliveSet(phase);
-  const liftedBy = new Set(livingBeside(state, lady, phase, alive).filter(p =>
+  const liftedBy = new Set([...livingBeside(state, lady, phase, alive)].filter(p =>
     p !== seat && state.diedAt(p).includes(phase)
     && teaLadyKeeping(world, state, seat, phase,
                       new Set([...alive].filter(q => q !== p))) === null));

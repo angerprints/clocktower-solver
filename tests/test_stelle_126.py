@@ -125,6 +125,29 @@ class BothLanguagesAgree(SolverTest):
                 self.assertAlmostEqual(evil, row["evil_pct"], places=6)
                 self.assertAlmostEqual(demon, row["demon_pct"], places=6)
 
+    def test_the_assassin_ends_the_tea_ladys_guard(self):
+        bmr = ["grandmother", "sailor", "chambermaid", "exorcist",
+               "innkeeper", "gambler", "gossip", "courtier", "professor",
+               "minstrel", "tealady", "pacifist", "fool", "tinker",
+               "moonchild", "goon", "lunatic", "godfather",
+               "devilsadvocate", "assassin", "mastermind", "zombuul",
+               "pukka", "shabaloth", "po"]
+        claims = ["Tinker", "TeaLady", "Chambermaid", "Fool", "Gambler",
+                  "Minstrel", "Pacifist", "Professor"]
+        both = board(claims, {0: ["N2"], 2: ["N2"]}, days=(1, 2))
+        one = board(claims, {0: ["N2"]}, days=(1, 2))
+        for b in (both, one):
+            b["script"]["characters"] = bmr
+        mine = [app.run_solve(json.loads(json.dumps(b)))
+                for b in (both, one)]
+        for a, theirs in zip(mine, self.js([both, one])):
+            self.assertNotIn("error", theirs)
+            self.assertGreater(a["valid"], 0)
+            self.assertEqual(theirs["valid"], a["valid"])
+            for (evil, demon), row in zip(theirs["rows"], a["rows"]):
+                self.assertAlmostEqual(evil, row["evil_pct"], places=6)
+                self.assertAlmostEqual(demon, row["demon_pct"], places=6)
+
     def test_on_games_only_the_new_rules_keep(self):
         node = shutil.which("node")
         if node is None:
