@@ -35,7 +35,7 @@ export class Cause {
     victimImpairedAt = null, alsoImpaired = [], actor = null,
     actorCost = 1.0, actorKillsWorking = true, excuses = [],
     quietsDemon = false, demon = null, arbitrary = false,
-    eachKillOwed = false, victimPoisoned = false,
+    eachKillOwed = false, victimPoisoned = false, victimWorking = false,
   } = {}) {
     this.name = name;
     this.kind = kind;
@@ -87,6 +87,9 @@ export class Cause {
     // deaths.py.
     this.eachKillOwed = eachKillOwed;
     this.victimPoisoned = victimPoisoned;
+    // The victim dies of its own ability, so it had to be working: a drunk
+    // Tinker does not simply go (24.12.2026). See deaths.py.
+    this.victimWorking = victimWorking;
   }
 }
 
@@ -103,8 +106,11 @@ export class Cause {
  * means it guarded somebody else — it implies nothing about the victim.
  */
 export const shield = (by, {needs = null, cost = 1.0, chosen = false,
-                            against = null, barsOnly = false} = {}) =>
-  ({by, needs, cost, chosen, against, barsOnly});
+                            against = null, barsOnly = false,
+                            liftedBy = new Set()} = {}) =>
+  // `liftedBy`: seats whose fall earlier tonight, to a kill nothing stops,
+  // ended this protection (24.12.2026). See deaths.py.
+  ({by, needs, cost, chosen, against, barsOnly, liftedBy});
 
 /** A death that follows from another one.
  *
@@ -241,6 +247,25 @@ export function explainNight(world, state, night, died, blame = false) {
 }
 
 /** One split: these were aimed at, those followed from them. */
+/** The protections that would have held but for one that fell first had to
+ * have failed, unless that one fell to a kill nothing stops. See
+ * deaths.py `_the_protections_that_ended`. */
+function theProtectionsThatEnded(world, state, night, causes, acc) {
+  const sure = new Set(causes.filter(c => c.unstoppable).map(c => c.name));
+  const held = acc.chain.length < 2 ? []
+    : acc.chain.filter(([, , name]) => sure.has(name)).map(([v]) => v);
+  const failed = new Set();
+  for (const [victim, kind, name] of acc.chain) {
+    const cause = causes.find(c => c.name === name);
+    if (kind === DEMON || cause.unstoppable) continue;
+    for (const s of shieldsOn(world, state, night, victim, kind, cause))
+      if (s.liftedBy.size && !s.chosen && !held.some(v => s.liftedBy.has(v)))
+        failed.add(s.needs);
+  }
+  if (!failed.size) return acc;
+  return {...acc, impaired: new Set([...acc.impaired, ...failed])};
+}
+
 function accountFor(world, state, night, causes, directly, followed, blame) {
   const zero = {};
   for (const c of causes) zero[c.name] = 0;
@@ -261,7 +286,8 @@ function accountFor(world, state, night, causes, directly, followed, blame) {
         // corpse, which still holds because a corpse is not a kill.
         const blocked = shieldsOn(world, state, night, victim, cause.kind,
                                   cause)
-          .filter(s => !s.chosen && (!cause.unstoppable || s.needs === null));
+          .filter(s => !s.chosen && (!cause.unstoppable || s.needs === null)
+                       && !(s.liftedBy.size && cause.kind !== DEMON));
         if (blocked.some(s => s.needs === null)) continue;
 
         const earlier = {};
@@ -280,7 +306,8 @@ function accountFor(world, state, night, causes, directly, followed, blame) {
         grown.push({
           cost: acc.cost * cause.cost,
           impaired,
-          working: new Set(acc.working),
+          working: cause.victimWorking ? new Set([...acc.working, victim])
+            : new Set(acc.working),
           used: {...acc.used, [cause.name]: acc.used[cause.name] + 1},
           chain: [...acc.chain, [victim, cause.kind, cause.name]],
           earlier,
@@ -290,6 +317,9 @@ function accountFor(world, state, night, causes, directly, followed, blame) {
     accounts = grown;
     if (!accounts.length) return [];
   }
+
+  accounts = accounts.map(acc =>
+    theProtectionsThatEnded(world, state, night, causes, acc));
 
   // What follows from those deaths, and whether the board agrees.
   let settled = [];

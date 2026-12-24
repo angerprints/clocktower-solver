@@ -12,7 +12,8 @@
 
 import {CHARACTERS, slotOf} from "./catalogue.mjs";
 import {explainNight} from "./deaths.mjs";
-import {RESTING, minionStillActs, planNightResting, silencedOut, sourcesOn}
+import {RESTING, minionStillActs, planNightResting, silencedOut, sourcesOn,
+        untilItEnded}
   from "./impairment.mjs";
 import {PRIORS} from "./priors.mjs";
 import {LISTENING, beginReads, differOnlyUnasked, endReads, listenForSides,
@@ -4874,7 +4875,37 @@ function impairmentPlan(world, state, failures, forbidden, day = null) {
                               null, day);
     if (other !== null) return other;
   }
+  // And whoever a Sweetheart dying in the night left drunk was at work
+  // until then (Stelle 80, 24.12.2026). See solver.py.
+  const nights = new Set();
+  for (const [, at] of state.deathPhases())
+    if (at[0] === "N") nights.add(+at.slice(1));
+  for (const night of [...nights].sort((a, b) => a - b)) {
+    if (!aSweetheartFell(world, state, night)) continue;
+    const seats = new Set(sourcesOn(world, state, night)
+      .filter(s => s.unavoidable() && whoseSource(s) !== null)
+      .map(whoseSource));
+    for (const seat of [...seats].sort((a, b) => a - b)) {
+      const other = planAsGiven(world, state, failures, forbidden, null, null,
+                                day, [night, seat]);
+      if (other !== null) return other;
+    }
+  }
   return null;
+}
+
+/** The seat whose death ends this source: its actor, or its holder
+ * (Stelle 113). See solver.py `_whose`. */
+const whoseSource = s => (s.actor !== null && s.actor !== undefined
+  ? s.actor : (s.holder ?? null));
+
+/** Did a Sweetheart die that night? See solver.py `_a_sweetheart_died`. */
+function aSweetheartFell(world, state, night) {
+  const phase = `N${night}`;
+  for (let p = 0; p < state.nPlayers; p++)
+    if (state.diedAt(p).includes(phase)
+        && fallsAs(world, state, p, "Sweetheart", phase)) return true;
+  return false;
 }
 
 /** Tonight's sources whose actor died tonight (Stelle 104). */
@@ -4883,10 +4914,8 @@ export function dyingSources(state, night, sources) {
   for (const seat of Object.keys(state.deaths || {}))
     if (state.diedAt(+seat).includes(phase)) died.add(+seat);
   if (!died.size) return [];
-  // Its actor, or its holder (Stelle 113). See solver.py `_whose`.
-  const whose = s => (s.actor !== null && s.actor !== undefined
-    ? s.actor : (s.holder ?? null));
-  return sources.filter(s => whose(s) !== null && died.has(whose(s)));
+  return sources.filter(s => whoseSource(s) !== null
+                             && died.has(whoseSource(s)));
 }
 
 /** The night demands with the day's after each joined in — except after a
@@ -4898,7 +4927,8 @@ function withTheDays(world, state, nights, days) {
   for (const [night, seats] of Object.entries(nights))
     out[night] = new Set(seats);
   for (const [day, seats] of Object.entries(days)) {
-    if (!seats.size || dyingSources(state, +day,
+    if (!seats.size || aSweetheartFell(world, state, +day)
+        || dyingSources(state, +day,
                                     sourcesOn(world, state, +day)).length)
       continue;
     const set = (out[day] = out[day] || new Set());
@@ -4911,7 +4941,7 @@ function withTheDays(world, state, nights, days) {
  * alone, joined to the night unless a source's actor died in it (Stelle
  * 104). See solver.py. */
 function planAsGiven(world, state, failures, forbidden, without = null,
-                     mine = null, day = null) {
+                     mine = null, day = null, fell = null) {
   const [dayFailures, dayWorking] = day || [{}, {}];
   let total = 1.0;
   let previous = {};
@@ -4928,9 +4958,17 @@ function planAsGiven(world, state, failures, forbidden, without = null,
       src => src.actor !== mine[0] || src.name !== mine[1]);
     const byDay = new Set(dayFailures[night] || []);
     const kept = new Set(dayWorking[night] || []);
-    let split = null;
+    let split = null, ending = [];
+    if (fell !== null && night >= fell[0]) {
+      const its = sources.filter(s => whoseSource(s) === fell[1]);
+      sources = sources.filter(s => whoseSource(s) !== fell[1]);
+      if (night === fell[0]) {
+        ending = its.map(untilItEnded);
+        sources = [...sources, ...ending];
+      }
+    }
     if (byDay.size || kept.size) {
-      const dying = dyingSources(state, night, sources);
+      const dying = [...dyingSources(state, night, sources), ...ending];
       for (const s of byDay) wanted.add(s);
       if (dying.length) split = [byDay, kept, dying];
       else {

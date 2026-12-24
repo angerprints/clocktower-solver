@@ -204,7 +204,7 @@ function beforeAParty(world, state, night, got) {
     for (const source of readingAt(phase, slot, slot,
                                    () => rule(world, state, night))) {
       const mark = sourceMark(source);
-      if (!have.has(mark)) { have.add(mark); out.push(untilTheParty(source)); }
+      if (!have.has(mark)) { have.add(mark); out.push(untilItEnded(source)); }
     }
   }
   return out;
@@ -212,7 +212,7 @@ function beforeAParty(world, state, night, got) {
 
 /** On offer, never forced: it held until the party only (Stelle 120).
  * See impairment.py `_until_the_party`. */
-function untilTheParty(source) {
+export function untilItEnded(source) {
   if (!source.unavoidable()) return source;
   return new Source(source.name, source.seats, {
     capacity: source.capacity, cost: () => 1.0, repeatCost: () => 1.0,
@@ -412,7 +412,16 @@ function planNightSplit(sources, required, forbidden, previous,
 export const SILENCERS = ["Preacher", "Xaan", "Philosopher"];
 // Sources that rest while their actor is drunk or poisoned: the two
 // silencers, and a Lleech's poison on its host (11.10.2026).
-export const RESTING = ["Preacher", "Xaan", "Lleech", "Lleech, till the swap"];
+export const RESTING = ["Preacher", "Xaan", "Lleech", "Lleech, till the swap",
+                        "No Dashii", "Vigormortis"];
+
+/** The seat whose drunkenness or poison lays this source to rest: its
+ * actor, or the Demon behind a No Dashii's or a Vigormortis's poison
+ * (Stelle 2, 24.12.2026). See impairment.py `rests_with`. */
+export function restsWith(source) {
+  if (!RESTING.includes(source.name)) return null;
+  return source.actor ?? source.holder ?? null;
+}
 
 /** Sources whose own actor a silencer reached tonight do nothing. */
 export function silencedOut(sources) {
@@ -434,11 +443,11 @@ export function planNightResting(sources, required, forbidden, previous,
   if (got !== null) return got;
   const forbid = forbidden instanceof Set ? forbidden : new Set(forbidden);
   for (const source of working) {
-    if (!RESTING.includes(source.name) || source.actor === null
-        || source.actor === undefined || !source.unavoidable()
-        || forbid.has(source.actor)) continue;
-    const rest = silencedOut(sources.filter(s => s !== source));
-    const wanted = [...new Set([...required, source.actor])]
+    const off = restsWith(source);
+    if (off === null || !source.unavoidable() || forbid.has(off)) continue;
+    const rest = silencedOut(sources.filter(s => s !== source
+      && !(s.name === source.name && restsWith(s) === off)));
+    const wanted = [...new Set([...required, off])]
       .sort((a, b) => a - b);
     got = planNight(rest, wanted, forbidden, previous, day);
     if (got !== null) return got;

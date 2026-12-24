@@ -12,7 +12,7 @@
 
 import {CHARACTERS, slotOf} from "./catalogue.mjs";
 import {TEAM, evilRegistrations, isEvil, isReallyRole, registersAsRole} from "./roles.mjs";
-import {ORGAN_GRINDER_BY_CHOICE, killedByAVigormortis, minionStillActs, sourcesOn}
+import {ORGAN_GRINDER_BY_CHOICE, killedByAVigormortis, minionStillActs, restsWith, sourcesOn}
   from "./impairment.mjs";
 import {LISTENING, noteSideRead, phaseIndex} from "./phases.mjs";
 import {Timeline, alchemistSummoner, readingAt} from "./worlds.mjs";
@@ -1746,7 +1746,8 @@ export function possibleImpairmentCounts(world, state, night) {
   const living = state.aliveSet(`N${night}`);
   // Certain or choosing is decided on the whole reach; only then are the
   // living counted. See info.py.
-  for (const source of sourcesOn(world, state, night)) {
+  const tonight = sourcesOn(world, state, night);
+  for (const source of tonight) {
     // Its own choice, so not another character's doing (10.10.2026).
     if (source.name === ORGAN_GRINDER_BY_CHOICE) continue;
     // A Pixie refused its ability: nobody's ability went wrong.
@@ -1760,7 +1761,8 @@ export function possibleImpairmentCounts(world, state, night) {
     // A Preacher, a Xaan, a Courtier — any source with a seat behind it —
     // rests while that seat is off itself (Stelle 65); see info.py.
     if (source.freeForEveryone() && source.capacity >= source.seats.size
-        && (source.actor === null || source.actor === undefined)) {
+        && (source.actor === null || source.actor === undefined)
+        && !itsDemonMayBeOff(source, tonight)) {
       for (const seat of source.seats) if (living.has(seat)) always.add(seat);
     } else movable.push(source);
   }
@@ -2635,9 +2637,21 @@ HarpyMadness.isAChoice = true;
 
 /** Has this seat been turned evil, knowingly, by this moment? The Bounty
  * Hunter's evil Townsfolk and whoever a Mezepheles turned. */
+/** Could the Demon behind this poison be off itself, and the poison rest
+ * (Stelle 2, 24.12.2026)? See info.py. */
+function itsDemonMayBeOff(source, tonight) {
+  const off = restsWith(source);
+  return off !== null && tonight.some(o => o !== source && o.seats.has(off));
+}
+
 export function knowsItTurnedEvil(w, seat, phase) {
   const here = phaseIndex(phase);
   if (LISTENING) noteSideRead(seat, phase);
+  // And an evil player handed a good character: it kept its side and says
+  // what suits it (Stelle 126, 24.12.2026). See info.py.
+  if ((w.changes || []).length && isEvil(w.roles[seat])
+      && ["townsfolk", "outsider"].includes(TEAM[w.roleAt(seat, phase)])
+      && w.evilAt(seat, phase)) return true;
   return (w.changes || []).some(c => c.turned && c.seat === seat
                                      && phaseIndex(c.phase) <= here);
 }

@@ -5758,7 +5758,8 @@ def a_tinker_may_go_at_any_time(world, state, night):
         return []
     return [death_causes.Cause(name="Tinker", kind=death_causes.OTHER,
                                seats=seats, capacity=len(seats),
-                               cost=TINKER_DEATH_PENALTY)]
+                               cost=TINKER_DEATH_PENALTY,
+                               victim_working=True)]
 
 
 @death_causes.cause_rule
@@ -6308,9 +6309,19 @@ def a_tea_lady_keeps_her_neighbours(world, state, night, seat, kind):
     # And one living beside a Goon: its side is not on the board.
     unsure = any(_beside_a_side_nobody_knows(world, state, lady, phase, alive)
                  for alive in _rosters(state, phase))
+    # The other one beside her, if it died tonight and without it she would
+    # not keep this seat: gone first, to the Assassin, it took her
+    # protection with it.
+    alive = state.alive_set(phase)
+    lifted = frozenset(
+        p for p in _living_beside(state, lady, phase, alive)
+        if p != seat and phase in state.died_at(p)
+        and _tea_lady_keeping(world, state, seat, phase,
+                              frozenset(alive) - {p}) is None)
     return [death_causes.Shield("Tea Lady", needs=sober_seat(
                 world, state, lady, "TeaLady", phase),
-                                chosen=fell or unsure or not either_way)]
+                                chosen=fell or unsure or not either_way,
+                                lifted_by=lifted)]
 
 
 def _living_beside(state, seat, phase, alive=None):
@@ -9750,6 +9761,21 @@ def _impairment_plan(world, state, failures, forbidden, day=None):
                              without=("Preacher",), day=day)
         if got is not None:
             return got
+    # And whoever a Sweetheart dying in the night left drunk was at work
+    # until then: a Xaan's poison held a Snake Charmer at 220 and was gone
+    # by the hanging of a Fool the day after (Stelle 80, 24.12.2026, seed
+    # 1801 of the gate Xaan, Barber, Pit-Hag). Told of one seat at a time.
+    for night in sorted({int(at[1:]) for _p, at in state.death_phases()
+                         if at[:1] == "N"}):
+        if not _a_sweetheart_died(world, state, night):
+            continue
+        for seat in sorted({_whose(s) for s in impairment.sources_on(
+                world, state, night)
+                if s.unavoidable() and _whose(s) is not None}):
+            got = _plan_as_given(world, state, failures, forbidden,
+                                 day=day, fell=(night, seat))
+            if got is not None:
+                return got
     return None
 
 
@@ -9775,14 +9801,15 @@ def _with_the_days(world, state, nights, days):
         return nights
     out = {night: set(seats) for night, seats in nights.items()}
     for day, seats in days.items():
-        if seats and not _dying_sources(
-                state, day, impairment.sources_on(world, state, day)):
+        if seats and not _a_sweetheart_died(world, state, day) \
+                and not _dying_sources(
+                    state, day, impairment.sources_on(world, state, day)):
             out.setdefault(day, set()).update(seats)
     return out
 
 
 def _plan_as_given(world, state, failures, forbidden, without=(), mine=None,
-                   day=None):
+                   day=None, fell=None):
     """The plan, night by night, for these demands.
 
     `day` is (impaired, working) of the days alone. A night and the day
@@ -9790,6 +9817,10 @@ def _plan_as_given(world, state, failures, forbidden, without=(), mine=None,
     unless a source's actor died in that night: its drunkenness or poison
     ended there, so it may cover the night and not the day (Stelle 104,
     02.11.2026, the table's ruling of v3.1.4).
+
+    `fell` is (night, seat): that player fell drunk for good in the course
+    of that night. What it kept drunk or poisoned was so for a part of the
+    night only, on offer, and from the day on it rests (Stelle 80).
     """
     day_failures, day_working = day or ({}, {})
     plan, total = {}, 1.0
@@ -9810,8 +9841,15 @@ def _plan_as_given(world, state, failures, forbidden, without=(), mine=None,
         by_day = set(day_failures.get(night, ()))
         kept = set(day_working.get(night, ()))
         split = None
+        ending = []
+        if fell is not None and night >= fell[0]:
+            its = [s for s in sources if _whose(s) == fell[1]]
+            sources = [s for s in sources if _whose(s) != fell[1]]
+            if night == fell[0]:
+                ending = [impairment.until_it_ended(s) for s in its]
+                sources = sources + ending
         if by_day or kept:
-            dying = _dying_sources(state, night, sources)
+            dying = _dying_sources(state, night, sources) + ending
             if dying:
                 split = (by_day, kept, dying)
                 wanted |= by_day

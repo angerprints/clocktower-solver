@@ -453,10 +453,12 @@ def run_solve(payload):
 
     for seat, phases in deaths.items():
         for phase in _as_list(phases):
-            if phase.upper() == "N1":
-                return {"error": "Nobody dies on the first night in Trouble "
-                                 "Brewing — the Demon's first kill is "
-                                 "night 2."}
+            # Unless the Storyteller may take a Tinker, "at any time" (Stelle
+            # 11, 24.12.2026) — its own, a Philosopher's, a Boffin's gift.
+            if phase.upper() == "N1" and "Tinker" not in script.keys:
+                return {"error": "Nobody dies on the first night without a "
+                                 "Tinker on the script — the Demon's first "
+                                 "kill is night 2."}
 
     fabled = script.fabled_in_play(payload.get("fabled") or ())
 

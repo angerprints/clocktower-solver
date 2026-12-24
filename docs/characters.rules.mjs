@@ -1164,7 +1164,8 @@ causeRule(function aTinkerMayGoAtAnyTime(world, state, night) {
   if (!seats.size) return [];
   return [new Cause("Tinker", OTHER, seats,
                     {capacity: seats.size,
-                     cost: PRIORS.TINKER_DEATH_PENALTY})];
+                     cost: PRIORS.TINKER_DEATH_PENALTY,
+                     victimWorking: true})];
 });
 
 /** Its pick lands the night *after* it learns it died.
@@ -1551,9 +1552,16 @@ immunityRule(function aTeaLadyKeepsHerNeighbours(world, state, night, seat) {
   // And one living beside a Goon: its side is not on the board.
   const unsure = rosters(state, phase).some(
     alive => besideASideNobodyKnows(world, state, lady, phase, alive));
+  // The other one beside her, if it died tonight and without it she would
+  // not keep this seat (24.12.2026). See solver.py.
+  const alive = state.aliveSet(phase);
+  const liftedBy = new Set(livingBeside(state, lady, phase, alive).filter(p =>
+    p !== seat && state.diedAt(p).includes(phase)
+    && teaLadyKeeping(world, state, seat, phase,
+                      new Set([...alive].filter(q => q !== p))) === null));
   return [shield("Tea Lady",
                  {needs: soberSeat(world, state, lady, "TeaLady", phase),
-                  chosen: fell || unsure || !eitherWay})];
+                  chosen: fell || unsure || !eitherWay, liftedBy})];
 });
 
 /** The first death does not take it, whatever the death was.
