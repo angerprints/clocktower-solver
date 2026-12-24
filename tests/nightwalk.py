@@ -1465,7 +1465,13 @@ def walk(deal, night, hidden):
         # token when that token's turn comes.
         if not settled and slot > last_cause:
             settled = True
-            state.droisoned |= becomes_droisoned
+            # Not whom a Sweetheart still alive will leave drunk: that
+            # comes with her death, a Moonchild's at 710 say, and the
+            # Moonchild beside her kills sober (24.12.2026, seed 1157 of
+            # the gate Sweetheart, Shabaloth, Professor).
+            waits = {p for her, p in state.sweetheart_drunk.items()
+                     if her in state.alive}
+            state.droisoned |= becomes_droisoned - waits
             state.droisoned -= stops_being_droisoned
         here = [p for p in sorted(state.roles)
                 if getattr(CHARACTERS.get(state.roles[p]), field, 0) == slot

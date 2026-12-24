@@ -16,6 +16,7 @@ import sys
 from collections import defaultdict
 from itertools import product
 
+from .info import _back_since
 from .info import each_real_side
 from .info import (CourtierChoice, GameState, FortuneTeller,
                    AcrobatChoice, GrandmotherInfo, SlayerShot,
@@ -8782,6 +8783,12 @@ def a_philosopher_drunks_whoever_had_it(world, state, night):
             continue
         if who not in state.alive_set(phase):
             continue                      # it stops when they do
+        # Dead and back on an earlier night: a new Philosopher, whose old
+        # choice is gone, and whoever it drunk with it (Stelle 69;
+        # 24.12.2026, seed 936 of the gate Sweetheart, Shabaloth,
+        # Professor: the real Banshee is announced again).
+        if night > 1 and _back_since(state, who, since, f"D{night - 1}"):
+            continue
         # The span in which it stops being the Philosopher, or dies, is
         # half and half: whoever it drunk is drunk until that moment and
         # sober after it. A Philosopher that took the Snake Charmer and

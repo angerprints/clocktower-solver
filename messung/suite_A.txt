@@ -41,3 +41,5 @@ test_eigene_wahl
 test_stelle_120
 test_stelle_93
 test_daemon_info
+test_liebchen_bleibt
+test_philosoph_zurueck

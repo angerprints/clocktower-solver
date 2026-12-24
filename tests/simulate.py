@@ -1581,6 +1581,7 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
             _al_hadikhia_decides(d, night, rng, heard)
             break
 
+        lleech_fell = False
         if night > 1 and _pit_hag_night(d, night, rng):
             pass                          # the Storyteller's (Stelle 83)
         elif night > 1:
@@ -1750,7 +1751,15 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
             #
             # Not once two are left standing. Evil won at that moment,
             # and nobody is brought back into a game that is over.
-            if not _evil_has_won(d, f"N{night}"):
+            # A Lleech whose host was dead already and that works again
+            # goes with it now: the Professor standing the host up after
+            # does not save it (24.12.2026, seed 653 of the gate
+            # Sweetheart, Shabaloth, Professor; the walk's rule).
+            lleech_fell = any(
+                d.deaths.get(host) not in (None, f"N{night}")
+                for host in d.lleech_hosts.values()) \
+                and _lleech_follows(d, f"N{night}", night, rng)
+            if not lleech_fell and not _evil_has_won(d, f"N{night}"):
                 _professor_raises(d, night, rng)
             # The Tinker at 700, the Moonchild at 710: a Tinker the
             # Innkeeper guards is still guarded when it may go, even if
@@ -1796,7 +1805,7 @@ def play(n, rng, nights=1, starpass_chance=0.0, allow_takeover=False,
 
         # A Lleech whose host died tonight dies with it — or tonight, if
         # it is working again after its host went while it was not.
-        if _lleech_follows(d, f"N{night}", night, rng):
+        if lleech_fell or _lleech_follows(d, f"N{night}", night, rng):
             d.ended_at, d.ended_why = f"N{night}", "lleech"
             d.game_ends_after = night
             break
