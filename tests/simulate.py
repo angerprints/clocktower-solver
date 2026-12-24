@@ -1032,13 +1032,16 @@ class _without_its_returns:
     settled the returns of tonight are put back as deaths.
     """
 
-    def __init__(self, d, night):
-        self.d, self.phase = d, f"N{night}"
+    def __init__(self, d, night, anybody=False):
+        self.d, self.phase, self.anybody = d, f"N{night}", anybody
 
     def __enter__(self):
         d = self.d
+        # `anybody`: every return of tonight, a Shabaloth's and a
+        # Professor's too — for the board as the night began.
         self.held = [r for r in d.resurrections
-                     if r[1] == self.phase and r[2] == "AlHadikhia"]
+                     if r[1] == self.phase
+                     and (self.anybody or r[2] == "AlHadikhia")]
         d.resurrections = [r for r in d.resurrections if r not in self.held]
         self.dead_again = []
         for p, _at, _by in self.held:
@@ -3364,6 +3367,13 @@ def _answering(d, chooser, role, phase):
     chose (13.10.2026, the gate of group 1)."""
     if _took(d, chooser, role, phase):
         return chooser
+    # A Philosopher that chose with it and was made something else since:
+    # the choice went with its ability (Stelle 81), not to the real holder
+    # it had drunk (24.12.2026, seed 2147 of the gate Plague Doctor,
+    # Summoner: summoned into a Po, its Innkeeper's guard lasted).
+    if (getattr(d, "philosophies", None) or {}).get(chooser) == role \
+            and d.role_at(chooser, phase) != role:
+        return None
     return next((p for p in range(d.n) if d.role_at(p, phase) == role),
                 None)
 
@@ -3525,7 +3535,13 @@ def _storyteller_acts(d, night, rng, heard):
         return
     if night >= 2 and _st_has(d, "PitHag", before=None) \
             and _st_gained_by(d, "PitHag", phase) and rng.random() < 0.25:
-        good = _plague_good(d, phase)
+        # Not a seat a Pit-Hag already made something tonight: the
+        # Storyteller does not make it twice over in one night (24.12.2026,
+        # seeds 1164 and 1229 of the gate Plague Doctor, Summoner — told
+        # "was the Balloonist" of a seat made the Xaan just before).
+        good = [p for p in _plague_good(d, phase)
+                if not any(at == phase and who == p
+                           for at, who, _k in d.changes)]
         in_play = {d.role_at(p, phase) for p in range(d.n)}
         in_play |= {d.role_at(p, f"E{night - 1}") for p in range(d.n)}
         in_play |= {b for b in d.believes if b}
@@ -3576,8 +3592,11 @@ def _storyteller_acts(d, night, rng, heard):
             d.fanggu_jumped = False
         if demon == "Po":
             d.po_charged = False
-        if demon == "Lleech":
-            d._as_demon = target
+        # A Lleech chooses its host with the others' (`_lleech_picks_a_host`,
+        # which goes by seat). It set `_as_demon` here and never let go, so
+        # the first Demon's kill that night was asked as the Lleech's: it
+        # killed twice (24.12.2026, seed 1822 of the gate Plague Doctor,
+        # Pit-Hag, Mezepheles, Summoner).
 
 
 def _st_gained_by(d, key, phase):
@@ -8362,6 +8381,22 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False):
             # A Philosopher that took it as well, and not a real one that
             # Philosopher had drunk when it died (13.10.2026).
             gone = d.deaths.get(seat)
+            # Dead earlier and up again since: the death that counts is
+            # the last one before `phase`, while she is still dead then —
+            # brought up again, her player is sober, as the simulator has
+            # it while it plays (24.12.2026, seed 896: a Sweetheart dead on
+            # night 2 that the Shabaloth brought up at 420 had left her
+            # Poisoner drunk at 160, and this forgot that death).
+            if gone is None or phase_index(gone) > phase_index(phase):
+                ups = [phase_index(at) for who, at, _by in d.resurrections
+                       if who == seat]
+                for at in reversed([w for s_, w in d.earlier_deaths
+                                    if s_ == seat]):
+                    if phase_index(at) <= phase_index(phase) and not any(
+                            phase_index(at) < up <= phase_index(phase)
+                            for up in ups):
+                        gone = at
+                        break
             if gone and phase_index(gone) <= phase_index(phase) \
                     and _falls_as(d, seat, "Sweetheart", gone):
                 # Somebody, and the Storyteller never says who — the

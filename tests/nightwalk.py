@@ -412,7 +412,10 @@ def _droisoned_as_the_night_began(deal, night):
     # Al-Hadikhia raises poisons from after its turn, not as the night
     # began (Stelle 68, 23.12.2026, seed 2162).
     try:
-        with simulate._without_its_returns(deal, night):
+        # Nor anybody else coming back tonight: a Sweetheart the Shabaloth
+        # brings up at 420 was dead, and her drunk Poisoner drunk, at 160
+        # (24.12.2026, seed 896 of the gate Plague Doctor, Summoner).
+        with simulate._without_its_returns(deal, night, anybody=True):
             return set(simulate.droisoned_at(deal, night))
     finally:
         deal.changes, deal.deaths = changes, deaths
@@ -769,6 +772,13 @@ def hidden_from(deal, night, heard):
     marked = getattr(deal, "mez_marked", None)
     if marked is not None and marked[1] == night - 1:
         out[("mezepheles", night)] = marked[0]
+    # The Storyteller's Mezepheles, a Plague Doctor's gift: the player it
+    # turns is evil the whole of that night, as the simulator dates it
+    # (24.12.2026, seed 1916 of the gate Plague Doctor, Pit-Hag,
+    # Mezepheles, Summoner: a Lycanthrope's pick, turned, did not die).
+    st_turned = getattr(deal, "st_mez_turned", None)
+    if st_turned is not None and st_turned[1] == night:
+        out[("st_mezepheles", night)] = st_turned[0]
     pick = getattr(deal, "lev_aimed", {}).get(night)
     if pick is not None:
         out[("leviathan", night)] = pick
@@ -891,6 +901,14 @@ def hidden_from(deal, night, heard):
         out[("summoned", night)] = (made[1], made[2],
                                     tuple(getattr(deal, "summoned_extra",
                                                   ())))
+        # Beside a Demon already in play, the night of the summoning is
+        # the Storyteller's: whoever dies of the first Demon dies as told,
+        # a Pukka's token or not (Stelle 98, 24.12.2026, seed 2838).
+        first = deal.demon_at(f"N{night}")
+        if first is not None and first != made[1] \
+                and deal.role_at(first, f"N{night}") == "Pukka":
+            out[("pukka_free", night)] = tuple(
+                (getattr(deal, "demon_aimed", {}) or {}).get(night, ()))
     if getattr(deal, "zombuul_up", None) is not None:
         out[("zombuul_up", night)] = deal.zombuul_up
     # Fools whose one free death was gone before tonight.
@@ -1031,7 +1049,8 @@ def _note_what_we_were_not_told(state, deal, roles, night, hidden):
         key = ALWAYS_ACTS.get(role)
         if key is None or seat not in state.alive:
             continue
-        if seat in state.droisoned:
+        if seat in state.droisoned \
+                or seat in getattr(state, "drois_at_turn", ()):
             continue                      # droisoned, so it does nothing
         if deal.roles[seat] != role:
             continue                      # arrived mid-game
@@ -1260,8 +1279,21 @@ def walk(deal, night, hidden):
                     or slot >= 10_000:
                 acrobats.remove((seat, target))
 
+    state.drois_at_turn = set()
+    st_turned = hidden.get(("st_mezepheles", night))
+    if st_turned is not None and state.sides.get(st_turned) == "good":
+        state.sides[st_turned] = "evil"
+        state.log.append((0, "turned", st_turned, "Storyteller"))
     for slot in _turns(night):
         state.gift_turn = None       # a Demon's Boffin turn ends with it
+        # Who was droisoned when its own turn came: one sober by dawn may
+        # still have been drunk then, and did nothing (24.12.2026, seed
+        # 896: a Poisoner drunk for a dead Sweetheart the Shabaloth
+        # brought up at 420).
+        for seat, held in state.roles.items():
+            if seat in state.droisoned and held in ALWAYS_ACTS \
+                    and getattr(CHARACTERS[held], field, 0) == slot:
+                state.drois_at_turn.add(seat)
         if acrobats and slot > acrobats_fall:
             _acrobat_falls_now(slot)
         # The Hatter's tea party at 1, before anybody acts (C, 22.10.2026):
@@ -1360,6 +1392,11 @@ def walk(deal, night, hidden):
                 for p, held in state.roles.items():
                     if held == taken and p in stops_being_droisoned:
                         state.droisoned.discard(p)
+            # And a No Dashii already in play poisons whoever is now its
+            # nearest Townsfolk: the summoned seat was one (24.12.2026,
+            # seed 2212 of the gate Plague Doctor, Summoner).
+            if "NoDashii" in state.roles.values():
+                _no_dashii_neighbours(state, becomes_droisoned, slot)
             # A guard it set earlier tonight as a Monk or an Innkeeper
             # went with the character that set it (`lets_go`, above).
             summon = None
@@ -1576,7 +1613,17 @@ def walk(deal, night, hidden):
                 became = state.roles[target]
                 state.roles[seat], state.roles[target] = became, "SnakeCharmer"
                 state.gift_ends(target)
-                state.gained.pop(seat, None)     # a Philosopher no longer
+                # A Philosopher no longer, and the one it made drunk for
+                # what it took is sober from here: a Snake Charmer after it
+                # in the same turn swaps (24.12.2026, seed 676 of the gate
+                # Plague Doctor, Pit-Hag, Mezepheles, Summoner).
+                taken = state.gained.pop(seat, None)
+                if taken is not None:
+                    for p, held in state.roles.items():
+                        if held == taken and p != target \
+                                and p in stops_being_droisoned:
+                            state.droisoned.discard(p)
+                            stops_being_droisoned.discard(p)
                 state.sides[seat], state.sides[target] = "evil", "good"
                 state.droison(target, slot, "SnakeCharmer swap")
                 state.log.append((slot, "swapped", seat, target))
@@ -2891,6 +2938,12 @@ def _pukka_takes_its_turn(state, seat, slot, hidden, night):
     It droisoned the seat that *died* and ignored the Exorcist for the
     death, which was the simulator's own reading before 02.10.2026.
     """
+    free = hidden.get(("pukka_free", night))
+    if free is not None:
+        for victim in free:
+            if victim in state.alive:
+                state.kill(victim, slot, "Storyteller", unstoppable=True)
+        return
     if not state.working(seat):
         return
     if seat in state.silenced:
