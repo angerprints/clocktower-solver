@@ -1243,7 +1243,7 @@ def walk(deal, night, hidden):
 
     def _acrobat_falls_now(slot):
         only = hidden.get(("preached_only", night)) or set()
-        for seat, target in acrobats:
+        for seat, target in list(acrobats):
             # Still working by then: an Acrobat poisoned after its pick
             # (a Pukka's choice) has no ability left to fell it.
             # And still the Acrobat: a Pit-Hag that made it something
@@ -1252,7 +1252,13 @@ def walk(deal, night, hidden):
                     and state.has(seat, "Acrobat") \
                     and target in state.droisoned and target not in only:
                 state.kill(seat, slot, "Acrobat")
-        acrobats.clear()
+            # Settled once it falls or can no longer; until then "or
+            # becomes" reaches to the end of the night — a Leviathan its
+            # Acrobat chose went drunk on the Goon at 980 (24.12.2026,
+            # seed 177 of the gate Philosopher, Snake Charmer, Huntsman).
+            if seat not in state.alive or not state.has(seat, "Acrobat") \
+                    or slot >= 10_000:
+                acrobats.remove((seat, target))
 
     for slot in _turns(night):
         state.gift_turn = None       # a Demon's Boffin turn ends with it
