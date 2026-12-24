@@ -3357,7 +3357,14 @@ transitionRule(function aSnakeCharmerTakesTheStar(world, state) {
       : info.night > 1 ? `B${info.night - 1}` : "N0";  // the deal, as Python's `_before`
     // The seat that said so, if it has the ability — held or taken by a
     // Philosopher — else whoever works it. See solver.py.
-    const charmer = hasAbility(world, state, info.player, "SnakeCharmer", began)
+    // Or a Philosopher that took it tonight: it works at its place that
+    // same night (Stelle 95; 24.12.2026). See solver.py.
+    const took = (state.philosophies() || {})[info.player];
+    const choseTonight = !!took && took[0] === "SnakeCharmer"
+      && took[1] === phase
+      && hasAbility(world, state, info.player, "SnakeCharmer", phase);
+    const charmer = (choseTonight
+        || hasAbility(world, state, info.player, "SnakeCharmer", began))
       ? info.player : whoeverWorks(world, state, "SnakeCharmer", began);
     // The one it chose, of two living Demons (Hatter stage 2).
     const demons = world.demonsAt(began);

@@ -68,5 +68,47 @@ class AMadePhilosopherChooses(SolverTest):
                 self.assertIsNotNone(S.explanation_cost(deal.world(), st))
 
 
+
+class AMadePhilosopherSwapsTheNightItChooses(SolverTest):
+    """24.12.2026: a Philosopher the Huntsman made on night 3 takes the
+    Snake Charmer on night 4, at its place near the front of the night,
+    and swaps with the Fang Gu at the charmer's turn the same night (seed
+    116). The swap rule asked for the ability as the night began and found
+    none. Python and JavaScript must say the same of the board."""
+
+    def test_python_and_javascript_agree(self):
+        import json
+        import shutil
+        import subprocess
+        import tempfile
+        import make_fixtures
+        import play_games
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("no node")
+        rng = random.Random(116)
+        script = play_games.an_awkward_script(
+            rng, must_have=PLAYED[116])
+        case = make_fixtures.played("stelle-101-swap-116", script, 116, 8,
+                                    4, rng=rng)
+        case["expect"] = make_fixtures.answer(
+            json.loads(json.dumps(case["payload"])))
+        self.assertGreater(case["expect"]["valid"], 0)
+        with tempfile.NamedTemporaryFile("w", suffix=".json",
+                                         delete=False) as f:
+            json.dump({"note": "", "places": make_fixtures.PLACES,
+                       "cases": [case]}, f)
+        root = pathlib.Path(__file__).resolve().parent.parent
+        got = subprocess.run([node, str(root / "js" / "dump_solve.mjs"),
+                              f.name], capture_output=True, text=True,
+                             timeout=600)
+        self.assertEqual(got.returncode, 0, got.stderr)
+        js = json.loads(got.stdout)["stelle-101-swap-116"]
+        self.assertEqual(js["valid"], case["expect"]["valid"])
+        for mine, theirs in zip(case["expect"]["rows"], js["rows"]):
+            for key in ("evil_pct", "demon_pct"):
+                self.assertAlmostEqual(mine[key], theirs[key], places=3)
+
+
 if __name__ == "__main__":
     unittest.main()

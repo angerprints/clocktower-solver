@@ -2038,9 +2038,17 @@ def a_snake_charmer_takes_the_star(world, state):
         # asking for "whoever works it" found the drunk one first. The
         # swap landed on the wrong seat and the real Demon was nowhere
         # (29.09.2026).
+        # Or a Philosopher that took it tonight: it chooses at 100, before
+        # the charmer's turn at 220, and the ability works at its place
+        # that same night (Stelle 95; 24.12.2026, seed 116 of Stelle 101:
+        # one the Huntsman made chose on the next night and swapped).
+        chose_tonight = ((state.philosophies() or {}).get(info.player)
+                         == ("SnakeCharmer", phase)
+                         and _has_ability(world, state, info.player,
+                                          "SnakeCharmer", phase))
         charmer = (info.player
-                   if _has_ability(world, state, info.player,
-                                   "SnakeCharmer", before)
+                   if chose_tonight or _has_ability(
+                       world, state, info.player, "SnakeCharmer", before)
                    else _whoever_works(world, state, "SnakeCharmer", before))
         # The one it chose, of two living Demons (Hatter stage 2, B Weg 1).
         demons = world.demons_at(before)
