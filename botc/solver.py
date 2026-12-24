@@ -8956,14 +8956,13 @@ def a_sweetheart_leaves_somebody_drunk(world, state, night):
     for seat in range(state.n_players):
         gone = [p for p in state.died_at(seat)
                 if falls_as(world, state, seat, "Sweetheart", p)]
-        if not gone:
-            continue
-        first = min(gone, key=phase_index)
-        if phase_index(first) > phase_index(f"N{night}"):
-            continue                      # it had not died yet
-        out.append(impairment.Source(
-            "Sweetheart", frozenset(range(state.n_players)),
-            capacity=1, cost=1.0, repeat_cost=1.0))
+        # Each death so far its own player: brought back and dead again,
+        # she leaves a second one drunk (Stelle 124, 24.12.2026).
+        for at in gone:
+            if phase_index(at) <= phase_index(f"N{night}"):
+                out.append(impairment.Source(
+                    "Sweetheart", frozenset(range(state.n_players)),
+                    capacity=1, cost=1.0, repeat_cost=1.0))
     return out
 
 
@@ -9402,6 +9401,30 @@ def a_puzzlemaster_keeps_one_drunk(world, state, night):
                               capacity=many, cost=free, repeat_cost=free)]
 
 
+def _the_town_poisoned(world, state, night, cost, actor=None):
+    """Every Townsfolk on the Xaan's night, forced — but a seat that was
+    one for only part of the night, a Barber's or a Pit-Hag's doing, on
+    offer: a Demon that killed the Barber and swapped into the Banshee
+    after killed as the Demon, sober (Stelle 125 d, 24.12.2026, seed 2814
+    of the gate Slayer, Scarlet Woman, Psychopath)."""
+    phase = f"N{night}"
+    began = _before(night, phase)
+    now, then = (frozenset(p for p in range(state.n_players)
+                           if world.team_at(p, at) == "townsfolk")
+                 for at in (phase, began))
+    out = []
+    if now & then:
+        out.append(impairment.Source(
+            "Xaan", now & then, capacity=len(now & then), cost=cost,
+            repeat_cost=cost, actor=actor))
+    if now ^ then:
+        free = lambda who: 1.0
+        out.append(impairment.Source(
+            "Xaan", now ^ then, capacity=len(now ^ then), cost=free,
+            repeat_cost=free, actor=actor))
+    return out
+
+
 @impairment.source_rule
 def a_xaan_poisons_the_town(world, state, night):
     """ "On night X, all Townsfolk are poisoned until dusk. [X Outsiders]"
@@ -9417,14 +9440,9 @@ def a_xaan_poisons_the_town(world, state, night):
     x = sum(1 for role in world.roles if TEAM[role] == "outsider")
     if night != x:
         return []
-    town = frozenset(p for p in range(state.n_players)
-                     if world.team_at(p, phase) == "townsfolk")
-    if not town:
-        return []
     went = any(at in state.died_at(xaan) for at in (phase, f"D{night}"))
-    cost = (lambda who: 1.0) if went else 1.0
-    return [impairment.Source("Xaan", town, capacity=len(town), cost=cost,
-                              repeat_cost=cost, actor=xaan)]
+    return _the_town_poisoned(world, state, night,
+                              (lambda who: 1.0) if went else 1.0, xaan)
 
 
 @impairment.source_rule
@@ -9452,11 +9470,7 @@ def the_storyteller_poisons(world, state, night):
             "Widow (Storyteller)", frozenset(range(state.n_players)),
             capacity=1, cost=free, repeat_cost=free))
     if "Xaan" in have and night == _xaan_x(world):
-        town = frozenset(p for p in range(state.n_players)
-                         if world.team_at(p, phase) == "townsfolk")
-        if town:
-            out.append(impairment.Source("Xaan", town, capacity=len(town),
-                                         cost=1.0, repeat_cost=1.0))
+        out.extend(_the_town_poisoned(world, state, night, 1.0))
     return out
 
 
