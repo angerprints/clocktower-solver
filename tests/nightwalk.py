@@ -699,8 +699,11 @@ def hidden_from(deal, night, heard):
     out.update({"red_herring": deal.red_herring,
                 "gained": {seat: took for seat, took in (
                     getattr(deal, "philosophies", {}) or {}).items()
-                    if seat not in lost
-                    or _pi(phase) < _pi(lost[seat])}})
+                    if (seat not in lost
+                        or _pi(phase) < _pi(lost[seat]))
+                    # Chosen by tonight, not on a later night.
+                    and getattr(deal, "phil_night", {}).get(seat, 0)
+                    <= night}})
     # The Boffin's gift, as the simulator has it tonight (26.10.2026).
     gift = getattr(deal, "boffin_gift", None)
     if gift is not None:
@@ -2109,6 +2112,15 @@ def walk(deal, night, hidden):
                         stops_being_droisoned.discard(target)
                     if "NoDashii" in state.roles.values():
                         _no_dashii_neighbours(state, becomes_droisoned, slot)
+                    # Made a Townsfolk on a Xaan's night, it is poisoned from
+                    # here: a Politician made the Fool at 280 dies at 430
+                    # (25.12.2026, seed 2043 of the gate Engineer, Snake
+                    # Charmer, Pit-Hag, Barber).
+                    if target in becomes_droisoned \
+                            and "Xaan" in state.roles.values() \
+                            and CHARACTERS[became].team == "townsfolk":
+                        state.droison(target, slot, "Xaan")
+                        becomes_droisoned.discard(target)
                     # A Widow made something else: her poison ends here —
                     # a Po she poisoned on the first night, sober from the
                     # Pit-Hag at 280, kills at 430 (23.12.2026, seed 2629
@@ -2142,6 +2154,14 @@ def walk(deal, night, hidden):
                         if host in becomes_droisoned:
                             state.droison(host, slot, "Lleech")
                             becomes_droisoned.discard(host)
+                    # And a Widow looks and poisons as she is made, as at a
+                    # tea party: an Acrobat's pick, though the Demon kills
+                    # her later (25.12.2026, seed 1558 of the gate Engineer,
+                    # Pukka, No Dashii, Widow, Lleech).
+                    if became == "Widow":
+                        whom = (hidden.get(("widow", night)) or {}).get(target)
+                        if whom is not None:
+                            state.droison(whom, slot, "Widow")
 
             elif role == "Assassin":
                 # One kill, once a game, and it ignores protection. Acts at

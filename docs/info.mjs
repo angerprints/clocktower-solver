@@ -2179,6 +2179,9 @@ GoblinClaim.isAChoice = true;
 /** Is or was a Spy — or a Widow — in play by the end of this day? Either
  * poisons the Damsel (their jinxes; the Widow's 10.10.2026). */
 function spyEver(w, day) {
+  // As dealt too (24.12.2026). See info.py.
+  if (w.findAt("Spy", "N0") !== null || w.findAt("Widow", "N0") !== null)
+    return true;
   for (let k = 1; k <= day; k++)
     for (const phase of [`N${k}`, `D${k}`])
       if (w.findAt("Spy", phase) !== null

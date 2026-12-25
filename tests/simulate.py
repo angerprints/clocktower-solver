@@ -6079,8 +6079,11 @@ def _engineer_builds(d, night, rng):
         marionette = any(d.believes[p] is not None for p in minions)
         # A Zombuul that has died once too: it becomes that Demon and is
         # really dead, and good has won (Stelle 86, Patrick 24.12.2026).
-        up = any(p not in d.alive_at(phase) for p in demons)
-        pick_demon = spare_demons and not d.line2 and (
+        # Not a Demon that is dead while a Mastermind plays a day on.
+        up = any(p == d.zombuul_up for p in demons)
+        gone = any(p not in d.alive_at(phase) and p != d.zombuul_up
+                   for p in demons)
+        pick_demon = spare_demons and not d.line2 and not gone and (
             marionette or not minions or rng.random() < 0.4)
         if pick_demon:
             chosen = [rng.choice(spare_demons)]
@@ -8516,6 +8519,11 @@ def droisoned_at(d, night, by_day=False, _without_their_drunks=False,
             continue
         if d.role_at(seat, phase) != "Philosopher":
             continue                      # no longer the one who took it
+        # Made tonight, it chooses tomorrow; asked about tonight afterwards,
+        # it had taken nothing yet (25.12.2026, seed 1764 of the gate
+        # Engineer, Summoner, Leviathan).
+        if getattr(d, "phil_night", {}).get(seat, 0) > night:
+            continue
         # Dead tonight, sober tomorrow (Stelle 104).
         if seat not in (d.alive_at(f"D{night}") if by_day else living):
             continue

@@ -1976,6 +1976,9 @@ export function summonOptions(world, state) {
   } else if (over && phaseIndex(final) === phaseIndex(gone)) {
     out.push([notSummoned(gone, summoner)]);
   }
+  // Dead before its turn, but an Engineer had taken its character: the
+  // Storyteller has yet to summon (24.12.2026). See solver.py.
+  if (jinxed && !standing(3) && !reached(3)) out.push([]);
   return out.flatMap(way => marionetteEnters(
     world, state, way.find(c => c.summoned) || null).map(
       enters => [...way, ...enters]));
@@ -2317,7 +2320,12 @@ export function engineerOptions(view, state, info) {
     const seat = demons[0];
     if (roles[seat] === key || TEAM[roles[seat]] !== "demon") return [];
     // A Zombuul that has died once becomes it too, and is really dead
-    // (Stelle 86, 24.12.2026): `buriedByTheEngineer`. See solver.py.
+    // (Stelle 86, 24.12.2026): `buriedByTheEngineer`. Any other dead Demon
+    // is one a Mastermind plays a day on for: nothing changes. See solver.py.
+    if (!state.aliveSet(phase).has(seat)
+        && !(roles[seat] === "Zombuul"
+             && state.diedAt(seat).filter(
+               p => phaseIndex(p) < phaseIndex(phase)).length < 2)) return [];
     return [[engineered(phase, seat, key, side[seat])]];
   }
   const seats = [];
@@ -3771,6 +3779,10 @@ function plainFailures(world, state, outcome = {}) {
     // solver.py.
     if (engineerOnBoard(state) && summoner !== null && summoner !== undefined
         && engineerMayTakeTheSummoner(state)) world.roleAt(summoner, "N3");
+    if (jinxed && summonerWorld(world)
+        && !(world.changes || []).some(c => c.summoned || c.notSummoned)
+        && state.diedAt(summoner).some(p => phaseIndex(p) < phaseIndex("N3")))
+      return null;
     if (summoner !== null && summoner !== undefined)
       for (const c of world.changes || []) {
         const night = parseInt(c.phase.slice(1), 10);

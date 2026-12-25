@@ -3813,6 +3813,12 @@ class GoblinClaim(Info):
 def _spy_ever(w, day):
     """Is or was a Spy — or a Widow — in play by the end of this day?
     Either poisons the Damsel (their jinxes; the Widow's 10.10.2026)."""
+    # As dealt too: an Engineer on the first night may have taken the Spy's
+    # character before the night was out (24.12.2026, seed 1124 of the gate
+    # Engineer, Snake Charmer, Pit-Hag, Barber).
+    if w.find_at("Spy", "N0") is not None \
+            or w.find_at("Widow", "N0") is not None:
+        return True
     for k in range(1, day + 1):
         for phase in (f"N{k}", f"D{k}"):
             if w.find_at("Spy", phase) is not None \

@@ -135,6 +135,25 @@ class FoundOnTheWay(SolverTest):
     def test_a_philosopher_that_took_the_drunk_speaks_for_itself(self):
         self.kept(102, ("Engineer", "Zombuul", "ScarletWoman"))
 
+    def test_on_a_masterminds_day_the_choice_changes_nothing(self):
+        # The Demon, no Zombuul, is dead already and the game goes on: a
+        # working Engineer choosing another Demon ends nothing.
+        roles = R[:6] + ["Mastermind", "Imp"]
+        script = scripts.from_ids("mit Drahtzieher", IDS + ["mastermind"])
+        st = GameState(
+            n_players=8, script=script, claims=dict(enumerate(C)),
+            infos=[I.EngineerChoice(3, 0, roles=("Zombuul",))],
+            days_done={1, 2}, quiet_nights={3}, deaths={7: ("E2",),
+                                                        4: ("N2",)})
+        self.assertIsNotNone(
+            S.explanation_cost(World(tuple(roles), (None,) * 8), st))
+
+    def test_a_spy_the_engineer_took_was_in_play(self):
+        self.kept(1124, ("Engineer", "SnakeCharmer", "PitHag", "Barber"))
+
+    def test_a_summoner_it_took_may_hang_before_the_third_night(self):
+        self.kept(2676, ("Engineer", "Summoner", "Leviathan"))
+
     def test_the_leviathan_did_not_nominate_the_innkeepers_pair(self):
         self.kept(590, ("Huntsman", "Damsel", "ScarletWoman", "PitHag"))
 
@@ -153,7 +172,8 @@ class BothLanguagesAgree(SolverTest):
                     "script": {"name": "x", "characters": ids},
                     "days_done": [1, 2], "quiet_nights": [2, 3],
                     "game_over": over}
-        cases = [pay(True), pay(False), pay(False, IDS + ["poisoner"])]
+        cases = [pay(True), pay(False), pay(False, IDS + ["poisoner"]),
+                 pay(False, IDS + ["mastermind"])]
         script = ("import {solveBoard} from './js/api.mjs';"
                   "const ps=JSON.parse(process.argv[1]);"
                   "console.log(JSON.stringify(ps.map(p => {"

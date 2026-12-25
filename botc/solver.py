@@ -2494,6 +2494,12 @@ def summon_options(world, state):
         # Alchemist's: evil won (their jinx). The game ends there either
         # way, and that is all the board can show.
         out.append((NotSummoned(gone, summoner),))
+    # Dead before its turn, but an Engineer had taken its character: the
+    # Storyteller summons on the third night, which the board has not
+    # reached (24.12.2026, seed 2676 of the gate Engineer, Summoner,
+    # Leviathan). Refused in the plan where the Engineer did not.
+    if jinxed and not standing(3) and not reached(3):
+        out.append(())
     return [way + enters for way in out
             for enters in _marionette_enters(
                 world, state, next((c for c in way
@@ -3048,6 +3054,12 @@ def engineer_options(view, state, info):
         # A Zombuul that has died once becomes that Demon too, and is as
         # dead as the board shows it (Stelle 86, Patrick 24.12.2026): no
         # Demon lives and good has won — see `_buried_by_the_engineer`.
+        # Any other dead Demon is one a Mastermind plays a day on for:
+        # another character changes nothing there.
+        if seat not in state.alive_set(phase) \
+                and not (roles[seat] == "Zombuul"
+                         and _zombuul_still_going(view, state, seat, phase)):
+            return []
         return [(Engineered(phase, seat, key, side[seat]),)]
     seats = [p for p in range(n) if TEAM.get(roles[p]) == "minion"]
     held = set(roles)
@@ -7611,6 +7623,12 @@ def _plain_failures(world, state, outcome=None):
         if _engineer_on_board(state) and world.find("Summoner") is not None \
                 and _engineer_may_take_the_summoner(state):
             world.role_at(world.find("Summoner"), "N3")
+        if jinxed and summoner_world(world) and not any(
+                isinstance(c, (Summoned, NotSummoned))
+                for c in getattr(world, "changes", ())):
+            gone = state.died_at(world.find("Summoner"))
+            if any(phase_index(p) < phase_index("N3") for p in gone):
+                return None, None, 1.0, None
         for change in getattr(world, "changes", ()):
             summoner = world.find("Summoner")
             if summoner is None:
