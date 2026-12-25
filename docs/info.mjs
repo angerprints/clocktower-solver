@@ -739,7 +739,10 @@ class Info {
     // character, and the Philosopher's own information ends up judged
     // against a seat that never said it.
     const took = state.philosophies()[this.player];
-    if (took && took[0] === this.constructor.sourceRole &&
+    // One that took the Drunk reads as the Townsfolk it was shown, claimed
+    // or not (24.12.2026). See info.py.
+    if (took && (took[0] === this.constructor.sourceRole
+                 || took[0] === "Drunk") &&
         phaseIndex(`N${this.night}`) >= phaseIndex(took[1]))
       return this.player;
     const holders = Object.entries(state.claims)
@@ -2176,6 +2179,9 @@ GoblinClaim.isAChoice = true;
 /** Is or was a Spy — or a Widow — in play by the end of this day? Either
  * poisons the Damsel (their jinxes; the Widow's 10.10.2026). */
 function spyEver(w, day) {
+  // As dealt too (24.12.2026). See info.py.
+  if (w.findAt("Spy", "N0") !== null || w.findAt("Widow", "N0") !== null)
+    return true;
   for (let k = 1; k <= day; k++)
     for (const phase of [`N${k}`, `D${k}`])
       if (w.findAt("Spy", phase) !== null

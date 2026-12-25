@@ -2494,6 +2494,12 @@ def summon_options(world, state):
         # Alchemist's: evil won (their jinx). The game ends there either
         # way, and that is all the board can show.
         out.append((NotSummoned(gone, summoner),))
+    # Dead before its turn, but an Engineer had taken its character: the
+    # Storyteller summons on the third night, which the board has not
+    # reached (24.12.2026, seed 2676 of the gate Engineer, Summoner,
+    # Leviathan). Refused in the plan where the Engineer did not.
+    if jinxed and not standing(3) and not reached(3):
+        out.append(())
     return [way + enters for way in out
             for enters in _marionette_enters(
                 world, state, next((c for c in way
@@ -3045,11 +3051,14 @@ def engineer_options(view, state, info):
         seat = demons[0]
         if roles[seat] == key or TEAM.get(roles[seat]) != "demon":
             return []
-        # A Zombuul that has died once, alive but dead to the board, stays
-        # what it is (Stelle 86, 26.10.2026: to be asked). Not "not
-        # reckoned": every world where an executed player was the Zombuul
-        # would leave the whole board without figures.
-        if seat not in state.alive_set(phase):
+        # A Zombuul that has died once becomes that Demon too, and is as
+        # dead as the board shows it (Stelle 86, Patrick 24.12.2026): no
+        # Demon lives and good has won — see `_buried_by_the_engineer`.
+        # Any other dead Demon is one a Mastermind plays a day on for:
+        # another character changes nothing there.
+        if seat not in state.alive_set(phase) \
+                and not (roles[seat] == "Zombuul"
+                         and _zombuul_still_going(view, state, seat, phase)):
             return []
         return [(Engineered(phase, seat, key, side[seat]),)]
     seats = [p for p in range(n) if TEAM.get(roles[p]) == "minion"]
@@ -4549,6 +4558,18 @@ def _a_demon_left(view, state, ends):
     return True
 
 
+def _buried_by_the_engineer(view, state, holder):
+    """The night an Engineer made this seat, a Zombuul that had already
+    died once, another Demon — or None.
+
+    Only the Zombuul lives while the board shows it dead. The Demon it
+    becomes is really dead (Stelle 86, Patrick 24.12.2026), so no Demon
+    lives and the game ends there: a board that goes on refuses it."""
+    return next((c.phase for c in engineered(view)
+                 if c.seat == holder and TEAM.get(c.role) == "demon"
+                 and holder not in state.alive_set(c.phase)), None)
+
+
 def _demon_line(world, state, base, start, since, line, beside, cap):
     """One Demon's line: every way it changed hands, as (changes, ends) —
     `ends` the deaths it ended with while another Demon stood. `line` is
@@ -4587,6 +4608,13 @@ def _demon_line(world, state, base, start, since, line, beside, cap):
         if horizon is not None:
             phases = [p for p in phases if int(p[1:]) <= horizon]
         phase = phases[0] if phases else None
+        buried = _buried_by_the_engineer(view, state, holder)
+        if buried is not None \
+                and (horizon is None or int(buried[1:]) <= horizon):
+            if getattr(state, "game_over", False) and phase_index(buried) \
+                    >= phase_index(state.final_phase()):
+                found.append((so_far, ends))
+            return
         # Moved sideways before it died — or before the board ends, if it
         # never did. A Snake Charmer swap hands the star across without a
         # death, and the walk stopped there: whoever the charmer became
@@ -7595,6 +7623,12 @@ def _plain_failures(world, state, outcome=None):
         if _engineer_on_board(state) and world.find("Summoner") is not None \
                 and _engineer_may_take_the_summoner(state):
             world.role_at(world.find("Summoner"), "N3")
+        if jinxed and summoner_world(world) and not any(
+                isinstance(c, (Summoned, NotSummoned))
+                for c in getattr(world, "changes", ())):
+            gone = state.died_at(world.find("Summoner"))
+            if any(phase_index(p) < phase_index("N3") for p in gone):
+                return None, None, 1.0, None
         for change in getattr(world, "changes", ()):
             summoner = world.find("Summoner")
             if summoner is None:

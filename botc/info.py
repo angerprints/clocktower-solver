@@ -553,8 +553,12 @@ class Info:
         # that character, which is somebody else entirely, and the
         # Philosopher's own information ends up judged against a seat
         # that never said it.
+        # One that took the Drunk reads as the Townsfolk it was shown,
+        # which it may not have claimed yet: its rows are its own too
+        # (24.12.2026, seed 102 of the gate Engineer, Zombuul, Scarlet
+        # Woman: they went to the one Dreamer a Pit-Hag had made).
         took = state.philosophies().get(self.player)
-        if took is not None and took[0] == self.source_role \
+        if took is not None and took[0] in (self.source_role, "Drunk") \
                 and phase_index(f"N{self.night}") >= phase_index(took[1]):
             return self.player
         holders = [p for p, role in state.claims.items()
@@ -3809,6 +3813,12 @@ class GoblinClaim(Info):
 def _spy_ever(w, day):
     """Is or was a Spy — or a Widow — in play by the end of this day?
     Either poisons the Damsel (their jinxes; the Widow's 10.10.2026)."""
+    # As dealt too: an Engineer on the first night may have taken the Spy's
+    # character before the night was out (24.12.2026, seed 1124 of the gate
+    # Engineer, Snake Charmer, Pit-Hag, Barber).
+    if w.find_at("Spy", "N0") is not None \
+            or w.find_at("Widow", "N0") is not None:
+        return True
     for k in range(1, day + 1):
         for phase in (f"N{k}", f"D{k}"):
             if w.find_at("Spy", phase) is not None \
